@@ -1,0 +1,4 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+body { max-width: 960px; margin: 0 auto; padding: 4rem 1.5rem; }
+.works { list-style: none; padding: 0; display: grid; gap: 1.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
