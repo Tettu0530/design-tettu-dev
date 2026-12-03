@@ -11,8 +11,8 @@
 ## URL
 `https://design.tettu.dev/<slug>/<任意パス>`
 
-- 例: `public/auditrail/index.html` → `/auditrail/`
-- 例: `public/auditrail/pricing/index.html` → `/auditrail/pricing/`
+- 例: `public/unfino/index.html` → `/unfino/`
+- 例: `public/unfino/pricing/index.html` → `/unfino/pricing/`
 
 ### 予約名(作品名に使えない)
 `assets`, `404`, `templates`

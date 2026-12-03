@@ -1,0 +1,82 @@
+{
+  "note": "Fictional companies for logo walls, case studies and mock data across works. Not real businesses. Check each name against real companies and trademarks before first public use.",
+  "product": {
+    "name": "Unfino",
+    "note": "Coined: Un (negation) + fin(ance) + o. Agentic finance operations product used in the first work (public/unfino/). Alternatives considered: Ledgerwake, Closewright (no exact matches found). Nearby real names to keep in mind: fino digital (DE fintech), UniFin Group, UniFin Wallet. Likely reads as 'unfinished' to English speakers."
+  },
+  "rejected_names": [
+    { "name": "Auditrail", "reason": "Exact match: existing audit trail compliance platform" },
+    { "name": "Ledgemont Capital", "reason": "Exact match: Ledgemont Capital Group (NY investment bank, likely defunct)" },
+    { "name": "Varro Pay", "reason": "Too close to Varo (bank/payments) and Varon Pay" },
+    { "name": "Halvard Logistics", "reason": "Too close to Halvor Logistics (freight brokerage)" },
+    { "name": "Thistledown Care", "reason": "Too close to Thistledown Supported Living Ltd (UK home care)" },
+    { "name": "Saltmere Hotels", "reason": "Too close to Saltmoore (hotel, Whitby UK)" },
+    { "name": "Ampery Storage", "reason": "Too close to Ampere Energy (battery storage)" },
+    { "name": "Tracewell", "reason": "Existing healthcare data governance software" }
+  ],
+  "todo": [
+    "Decide whether to rename these 'somewhat similar' names: Brindle Table (Brindle Room, NYC restaurant), Kettlebrook Foods (Kettle Foods), Solenne Bio (Solenne, NL chemicals), Corvath Industrial (Corval Group), Tessalyn (Tesseral, B2B SaaS auth), Aerolith Wind (Aerolite, wind turbines), Orvane (Orvana Minerals / Orvance LLC)",
+    "Unverified recollection, not confirmed by search: Northlane is an Australian band name; Greycoat is a UK property company name",
+    "Run a USPTO trademark search for every name before public use (web search is not a trademark search)",
+    "Re-check the replacement names above (Hollinbrook, Ostrel, Dunmere, Wrenfield, Tidewren, Cellmoor) in the USPTO database",
+    "Create logos: start with the Software & SaaS group and the product name (Unfino)"
+  ],
+  "industries": [
+    { "id": "software", "name": "Software & SaaS" },
+    { "id": "finance", "name": "Financial services" },
+    { "id": "logistics", "name": "Logistics & freight" },
+    { "id": "industrial", "name": "Manufacturing & industrial" },
+    { "id": "health", "name": "Healthcare & life sciences" },
+    { "id": "consumer", "name": "Retail & consumer brands" },
+    { "id": "energy", "name": "Energy & climate" },
+    { "id": "hospitality", "name": "Hospitality & food" },
+    { "id": "built", "name": "Construction & real estate" }
+  ],
+  "companies": [
+    { "id": "kestrune", "name": "Kestrune", "industry": "software", "hq": "Seattle, WA", "description": "Data pipelines for analytics teams", "logo": "Angular bird-like symbol + geometric sans wordmark" },
+    { "id": "orvane", "name": "Orvane", "industry": "software", "hq": "Austin, TX", "description": "Payroll and HR platform for growing companies", "logo": "Lowercase rounded wordmark, open 'o' as symbol" },
+    { "id": "tessalyn", "name": "Tessalyn", "industry": "software", "hq": "San Francisco, CA", "description": "Design review and collaboration", "logo": "Tiled square mosaic symbol, light-weight wordmark" },
+    { "id": "quillmere", "name": "Quillmere", "industry": "software", "hq": "Boston, MA", "description": "Contract and document workflows", "logo": "Serif wordmark with a nib-shaped Q" },
+
+    { "id": "hollinbrook", "name": "Hollinbrook Capital", "industry": "finance", "hq": "New York, NY", "description": "Growth-stage private credit", "logo": "Classic serif wordmark, all caps, wide tracking" },
+    { "id": "ostrel-pay", "name": "Ostrel Pay", "industry": "finance", "hq": "Chicago, IL", "description": "B2B payments and invoicing", "logo": "Bold italic wordmark with a forward slash mark" },
+    { "id": "cindral", "name": "Cindral Bank", "industry": "finance", "hq": "Charlotte, NC", "description": "Commercial banking for mid-market companies", "logo": "Columned monogram C, conservative serif" },
+    { "id": "amberlock", "name": "Amberlock Insurance", "industry": "finance", "hq": "Hartford, CT", "description": "Commercial property and liability insurance", "logo": "Shield-free keyhole symbol, humanist sans" },
+
+    { "id": "norwick-freight", "name": "Norwick Freight", "industry": "logistics", "hq": "Memphis, TN", "description": "Regional less-than-truckload carrier", "logo": "Heavy condensed wordmark with speed-cut N" },
+    { "id": "dunmere", "name": "Dunmere Logistics", "industry": "logistics", "hq": "Columbus, OH", "description": "Third-party warehousing and fulfillment", "logo": "Stacked-box symbol, geometric sans" },
+    { "id": "sallowport", "name": "Sallowport Shipping", "industry": "logistics", "hq": "Savannah, GA", "description": "Ocean freight forwarding", "logo": "Wave-line symbol, nautical slab serif" },
+    { "id": "brennick", "name": "Brennick Cold Chain", "industry": "logistics", "hq": "Fresno, CA", "description": "Temperature-controlled transport", "logo": "Snowflake-hexagon symbol, rounded sans" },
+
+    { "id": "halden-supply", "name": "Halden Supply", "industry": "industrial", "hq": "Milwaukee, WI", "description": "Industrial parts and MRO distribution", "logo": "Stencil wordmark, bolt-head dot" },
+    { "id": "corvath", "name": "Corvath Industrial", "industry": "industrial", "hq": "Pittsburgh, PA", "description": "Precision machining and fabrication", "logo": "Gear-free angular C symbol, industrial grotesk" },
+    { "id": "pyrell", "name": "Pyrell Components", "industry": "industrial", "hq": "San Jose, CA", "description": "Electronic components for OEMs", "logo": "Circuit-trace P monogram, monospaced wordmark" },
+    { "id": "draymoor", "name": "Draymoor Plastics", "industry": "industrial", "hq": "Grand Rapids, MI", "description": "Injection-molded parts", "logo": "Soft blob symbol, friendly rounded wordmark" },
+    { "id": "lindmark", "name": "Lindmark AB", "industry": "industrial", "hq": "Gothenburg, Sweden", "description": "Hydraulic systems supplier", "logo": "Minimal Scandinavian wordmark, linden-leaf mark" },
+
+    { "id": "meridell", "name": "Meridell Health", "industry": "health", "hq": "Minneapolis, MN", "description": "Network of outpatient clinics", "logo": "Cross formed by two arcs, calm sans" },
+    { "id": "solenne-bio", "name": "Solenne Bio", "industry": "health", "hq": "Cambridge, MA", "description": "Preclinical biotech research", "logo": "Lowercase wordmark, sun-cell circle symbol" },
+    { "id": "quenna", "name": "Quenna Diagnostics", "industry": "health", "hq": "San Diego, CA", "description": "Clinical lab testing", "logo": "Droplet-shaped Q, precise geometric sans" },
+    { "id": "wrenfield", "name": "Wrenfield Care", "industry": "health", "hq": "Portland, OR", "description": "Home health and senior care", "logo": "Hand-drawn thistle symbol, warm serif" },
+
+    { "id": "fernwild", "name": "Fernwild Outdoor", "industry": "consumer", "hq": "Boulder, CO", "description": "Outdoor gear and apparel", "logo": "Fern-frond mountain symbol, sturdy slab" },
+    { "id": "oddbloom", "name": "Oddbloom", "industry": "consumer", "hq": "Los Angeles, CA", "description": "Direct-to-consumer skincare", "logo": "Playful lowercase wordmark, asymmetric flower" },
+    { "id": "marrow-pine", "name": "Marrow & Pine", "industry": "consumer", "hq": "Asheville, NC", "description": "Solid wood furniture", "logo": "Ampersand-led serif lockup" },
+    { "id": "greycoat", "name": "Greycoat Apparel", "industry": "consumer", "hq": "Brooklyn, NY", "description": "Tailored workwear", "logo": "High-contrast didone wordmark, all caps" },
+
+    { "id": "sunvelle", "name": "Sunvelle Energy", "industry": "energy", "hq": "Phoenix, AZ", "description": "Commercial solar installation", "logo": "Half-sun rays symbol, wide sans" },
+    { "id": "aerolith", "name": "Aerolith Wind", "industry": "energy", "hq": "Des Moines, IA", "description": "Wind farm operations", "logo": "Three-blade triangle symbol, technical sans" },
+    { "id": "basinward", "name": "Basinward Water", "industry": "energy", "hq": "Denver, CO", "description": "Water treatment and reuse", "logo": "Concentric ripple symbol, rounded sans" },
+    { "id": "cellmoor", "name": "Cellmoor Storage", "industry": "energy", "hq": "Reno, NV", "description": "Grid-scale battery storage", "logo": "Battery-bar A monogram, bold geometric" },
+
+    { "id": "tidewren", "name": "Tidewren Hotels", "industry": "hospitality", "hq": "Charleston, SC", "description": "Boutique coastal hotels", "logo": "Elegant script-free serif, small crest-less emblem" },
+    { "id": "pocketsun", "name": "Pocketsun Coffee", "industry": "hospitality", "hq": "Oakland, CA", "description": "Specialty coffee roaster and cafes", "logo": "Sun-in-a-cup badge, chunky rounded type" },
+    { "id": "brindle-table", "name": "Brindle Table", "industry": "hospitality", "hq": "Nashville, TN", "description": "Restaurant group", "logo": "Fork-tine B monogram, editorial serif" },
+    { "id": "kettlebrook", "name": "Kettlebrook Foods", "industry": "hospitality", "hq": "Kansas City, MO", "description": "Packaged food manufacturer", "logo": "Kettle-handle K, friendly grotesk" },
+
+    { "id": "northlane", "name": "Northlane Inc.", "industry": "built", "hq": "Indianapolis, IN", "description": "Building products manufacturer", "logo": "North-arrow lane symbol, solid grotesk" },
+    { "id": "graymarrow", "name": "Graymarrow Builders", "industry": "built", "hq": "Dallas, TX", "description": "Commercial general contractor", "logo": "Block-stacked G, heavy wordmark" },
+    { "id": "tallbeam", "name": "Tallbeam Construction", "industry": "built", "hq": "Salt Lake City, UT", "description": "Mass timber construction", "logo": "Vertical beam bars symbol, narrow sans" },
+    { "id": "wexmoor", "name": "Wexmoor Properties", "industry": "built", "hq": "Atlanta, GA", "description": "Commercial real estate owner and operator", "logo": "Architectural W linework, refined serif" }
+  ]
+}
