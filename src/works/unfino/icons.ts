@@ -18,6 +18,12 @@ const PATHS = {
   down: '<path d="M8 3v10M4 9l4 4 4-4"/>',
   check: '<path d="m3.5 8.5 3 3 6-7"/>',
   dot: '<circle cx="8" cy="8" r="2.2" fill="currentColor" stroke="none"/>',
+  file: '<path d="M4 2.5h5l3 3v8a.8.8 0 0 1-.8.8H4.8a.8.8 0 0 1-.8-.8v-10.2a.8.8 0 0 1 .8-.8z"/><path d="M9 2.5v3h3M6 8.5h4M6 11h2.5"/>',
+  undo: '<path d="M4 6.5h6a3 3 0 1 1 0 6H7"/><path d="m6.5 4-2.5 2.5L6.5 9"/>',
+  close: '<path d="m4.5 4.5 7 7M11.5 4.5l-7 7"/>',
+  send: '<path d="M8 12.5V3.5M4.5 7 8 3.5 11.5 7"/>',
+  arrowRight: '<path d="M3.5 8h9M9 4.5 12.5 8 9 11.5"/>',
+  flag: '<path d="M4 2.5v11M4 3.5h8l-1.5 2.5L12 8.5H4"/>',
 } as const;
 
 export type IconName = keyof typeof PATHS;
