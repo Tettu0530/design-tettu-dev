@@ -2,7 +2,7 @@
   "note": "Fictional companies for logo walls, case studies and mock data across works. Not real businesses. Check each name against real companies and trademarks before first public use.",
   "product": {
     "name": "Unfino",
-    "note": "Coined: Un (negation) + fin(ance) + o. Agentic finance operations product used in the first work (public/unfino/). Alternatives considered: Ledgerwake, Closewright (no exact matches found). Nearby real names to keep in mind: fino digital (DE fintech), UniFin Group, UniFin Wallet. Likely reads as 'unfinished' to English speakers."
+    "note": "Coined: Un (negation) + fin(ance) + o. Agentic finance operations product used in the first work (src/works/unfino/). Alternatives considered: Ledgerwake, Closewright (no exact matches found). Nearby real names to keep in mind: fino digital (DE fintech), UniFin Group, UniFin Wallet. Likely reads as 'unfinished' to English speakers."
   },
   "rejected_names": [
     { "name": "Auditrail", "reason": "Exact match: existing audit trail compliance platform" },

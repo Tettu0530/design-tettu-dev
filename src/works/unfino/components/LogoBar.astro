@@ -1,0 +1,17 @@
+---
+import { company, shortName } from "../../../data/companies";
+
+// Customer logos are not designed yet, so names are set in type for now.
+const customers = ["halden-supply", "norwick-freight", "northlane", "meridell", "fernwild", "hollinbrook"].map((id) =>
+  shortName(company(id)),
+);
+---
+
+<section class="logos" aria-label="Customers">
+  <div class="wrap logos-inner">
+    <p>Used by finance teams at</p>
+    <ul>
+      {customers.map((name) => <li>{name}</li>)}
+    </ul>
+  </div>
+</section>

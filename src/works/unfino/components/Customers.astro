@@ -1,0 +1,43 @@
+---
+import { company, shortName } from "../../../data/companies";
+
+// Quotes are made up, attributed to fictional companies by role only.
+const quotes = [
+  {
+    text: "Remittances that took an afternoon to untangle now arrive as one proposed entry with the emails attached.",
+    role: "Controller",
+    companyId: "halden-supply",
+  },
+  {
+    text: "Our auditors ask where a number came from. Now I send a link.",
+    role: "VP Finance",
+    companyId: "meridell",
+  },
+  {
+    text: "We still review everything that matters. We just stopped matching by hand.",
+    role: "Accounting Manager",
+    companyId: "northlane",
+  },
+];
+---
+
+<section class="section" id="customers">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 class="h2">What changes for the team.</h2>
+    </div>
+    <div class="quotes">
+      {
+        quotes.map((q) => (
+          <blockquote class="quote">
+            <p>{q.text}</p>
+            <footer>
+              <b>{q.role}</b>
+              {shortName(company(q.companyId))}
+            </footer>
+          </blockquote>
+        ))
+      }
+    </div>
+  </div>
+</section>

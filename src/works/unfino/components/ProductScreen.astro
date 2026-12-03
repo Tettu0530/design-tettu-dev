@@ -1,0 +1,40 @@
+---
+/**
+ * The interactive product screen. The first view is rendered here at build time;
+ * product-screen.ts takes over in the browser using the same render functions.
+ */
+import { CASES } from "../cases";
+import { renderDetail, renderDone, renderQueue } from "../render";
+
+const first = CASES[0]!;
+const side = ["Reconciliations", "Journal entries", "Evidence", "Close checklist"];
+const accounts = ["Operating", "Payroll", "Corporate cards"];
+---
+
+<section class="app-section" id="product" aria-label="Unfino product screen">
+  <div class="wrap">
+    <div class="app" id="app">
+      <div class="app-side" aria-hidden="true">
+        <div class="org">Northlane Inc.</div>
+        <div class="item on"><span>Review</span><span id="review-count">{CASES.length}</span></div>
+        {side.map((label) => <div class="item">{label}</div>)}
+        <div class="group">Accounts</div>
+        {accounts.map((label) => <div class="item">{label}</div>)}
+      </div>
+
+      <div class="app-queue">
+        <h3>Needs your decision</h3>
+        <ul id="queue" set:html={renderQueue(CASES, first.id)} />
+        <h3 class="done-title">Matched today</h3>
+        <ul class="done-list" id="done" set:html={renderDone([])} />
+      </div>
+
+      <div class="app-detail" id="detail" set:html={renderDetail(first)} />
+    </div>
+    <p class="sr-only" id="status" role="status"></p>
+  </div>
+</section>
+
+<script>
+  import "../product-screen";
+</script>

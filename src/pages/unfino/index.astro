@@ -1,0 +1,47 @@
+---
+import Work from "../../layouts/Work.astro";
+import "../../works/unfino/style.css";
+import favicon from "../../works/unfino/assets/logo/favicon.svg?url";
+import inter from "../../works/unfino/assets/fonts/inter.woff2?url";
+import Header from "../../works/unfino/components/Header.astro";
+import Hero from "../../works/unfino/components/Hero.astro";
+import ProductScreen from "../../works/unfino/components/ProductScreen.astro";
+import LogoBar from "../../works/unfino/components/LogoBar.astro";
+import Problem from "../../works/unfino/components/Problem.astro";
+import HowItWorks from "../../works/unfino/components/HowItWorks.astro";
+import Features from "../../works/unfino/components/Features.astro";
+import Security from "../../works/unfino/components/Security.astro";
+import Integrations from "../../works/unfino/components/Integrations.astro";
+import Customers from "../../works/unfino/components/Customers.astro";
+import Pricing from "../../works/unfino/components/Pricing.astro";
+import Faq from "../../works/unfino/components/Faq.astro";
+import Cta from "../../works/unfino/components/Cta.astro";
+import Footer from "../../works/unfino/components/Footer.astro";
+---
+
+<Work
+  title="Unfino — Autonomous finance operations"
+  description="Unfino reconciles your accounts, drafts the entries, and shows its evidence. A fictional product, made as a design exercise."
+  themeColor="#07080a"
+  icon={favicon}
+>
+  <link slot="head" rel="preload" href={inter} as="font" type="font/woff2" crossorigin />
+
+  <a class="skip" href="#main">Skip to content</a>
+  <Header />
+  <main id="main">
+    <Hero />
+    <ProductScreen />
+    <LogoBar />
+    <Problem />
+    <HowItWorks />
+    <Features />
+    <Security />
+    <Integrations />
+    <Customers />
+    <Pricing />
+    <Faq />
+    <Cta />
+  </main>
+  <Footer />
+</Work>

@@ -1,0 +1,50 @@
+---
+const plans = [
+  {
+    name: "Starter",
+    audience: "One entity, 30 days",
+    price: "Free pilot",
+    features: ["Bank and card reconciliation", "Match explanations", "Email support"],
+  },
+  {
+    name: "Growth",
+    audience: "For teams closing every month",
+    price: "Per entity",
+    featured: true,
+    features: ["Everything in Starter", "Close checklist and approvals", "Evidence vault", "Multiple entities"],
+  },
+  {
+    name: "Enterprise",
+    audience: "For groups and regulated teams",
+    price: "Custom",
+    features: ["Everything in Growth", "Single sign-on and role mapping", "Audit log export", "Dedicated support"],
+  },
+];
+---
+
+<section class="section" id="pricing">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 class="h2">Start with one entity. Grow from there.</h2>
+    </div>
+    <div class="plans">
+      {
+        plans.map((p) => (
+          <article class={p.featured ? "plan main" : "plan"}>
+            <div>
+              <h3 class="h3">{p.name}</h3>
+              <p class="for">{p.audience}</p>
+            </div>
+            <p class="price">{p.price}</p>
+            <ul>
+              {p.features.map((f) => <li>{f}</li>)}
+            </ul>
+            <a class="btn btn-quiet" href="#demo">
+              Talk to us
+            </a>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</section>

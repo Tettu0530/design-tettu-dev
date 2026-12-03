@@ -4,10 +4,17 @@
   "license": "MIT",
   "version": "0.1.0",
   "scripts": {
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro build && wrangler dev",
+    "check": "astro check",
+    "deploy": "astro build && wrangler deploy"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "astro": "^7.4.14",
+    "typescript": "^6.0.3",
     "wrangler": "^4"
-  }
+  },
+  "type": "module"
 }

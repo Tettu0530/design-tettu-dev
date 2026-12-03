@@ -1,0 +1,32 @@
+---
+const points = [
+  {
+    title: "Most of the close is matching.",
+    body: "A payment to an invoice, a charge to a receipt, a bank line to a ledger entry. Careful work that follows rules, until it doesn’t.",
+  },
+  {
+    title: "The exceptions hide in the routine.",
+    body: "A duplicate bill or a missing receipt is easy to miss when you are matching by hand at the end of a long day.",
+  },
+  {
+    title: "Unfino does the matching and brings you the exceptions.",
+    body: "Each one arrives with a proposed entry and the evidence behind it. You decide.",
+  },
+];
+---
+
+<section class="section" id="problem">
+  <div class="wrap problem">
+    <h2 class="h2">Month-end shouldn’t take a week.</h2>
+    <ul class="problem-list">
+      {
+        points.map((p) => (
+          <li>
+            <h3 class="h3">{p.title}</h3>
+            <p class="body">{p.body}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>

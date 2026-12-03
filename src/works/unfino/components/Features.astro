@@ -1,0 +1,105 @@
+---
+type TaskState = "done" | "run" | "wait";
+
+const tasks: [state: TaskState, label: string][] = [
+  ["done", "Bank accounts reconciled"],
+  ["done", "Payroll accrued"],
+  ["run", "Prepaid expenses amortized"],
+  ["wait", "Intercompany balances eliminated"],
+  ["wait", "Controller review"],
+];
+
+const bills = [
+  { id: "BILL-3318", date: "Nov 3" },
+  { id: "BILL-3342", date: "Nov 19" },
+];
+
+const evidence = [
+  { cls: "p1", title: "Remittance email", sub: "Halden Supply, Nov 28" },
+  { cls: "p2", title: "Bank advice", sub: "Wire fee $25.00" },
+  { cls: "p3", title: "Invoice 1042", sub: "Halden Supply" },
+];
+---
+
+<section class="section" id="features">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 class="h2">The close, handled the way an accountant would.</h2>
+    </div>
+    <div class="bento">
+      <article class="card c-recon">
+        <div class="txt">
+          <h3 class="h3">Reconciliation that explains itself</h3>
+          <p class="body">
+            Partial payments, fees and many-to-one matches are resolved, and every match says why.
+          </p>
+        </div>
+        <div class="mini-flow" aria-label="Example: one invoice paid in two parts">
+          <div class="t"><span>INV-1103, invoice</span><span>$10,000.00</span></div>
+          <div class="p">
+            <div style="flex: 6 1 0"><span>Payment, Nov 2</span><span>6,000.00</span></div>
+            <div style="flex: 4 1 0"><span>Payment, Nov 14</span><span>4,000.00</span></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="card c-list">
+        <div class="txt">
+          <h3 class="h3">A close checklist that moves</h3>
+          <p class="body">Tasks complete as the work does.</p>
+        </div>
+        <ul class="checks">
+          {
+            tasks.map(([state, label]) => (
+              <li class={state}>
+                <span class="dot" />
+                {label}
+              </li>
+            ))
+          }
+        </ul>
+      </article>
+
+      <article class="card c-dupe">
+        <div class="txt">
+          <h3 class="h3">Notices what a careful reviewer would</h3>
+          <p class="body">Duplicates, odd amounts and missing documents surface before they are paid.</p>
+        </div>
+        <div>
+          <div class="dupes">
+            {
+              bills.map((b) => (
+                <div class="paper">
+                  <b>{b.id}</b>
+                  <span>Norwick Freight</span>
+                  <span>PO 7710 · $2,180.00</span>
+                </div>
+              ))
+            }
+          </div>
+          <p class="dupe-note" style="margin-top: 12px">Same PO, same amount, 16 days apart.</p>
+        </div>
+      </article>
+
+      <article class="card c-vault">
+        <div class="txt">
+          <h3 class="h3">Every entry carries its evidence</h3>
+          <p class="body">
+            Emails, bank advices and invoices are attached to the entries they support, so an auditor’s question has a
+            link for an answer.
+          </p>
+        </div>
+        <div class="vault" aria-label="Example evidence documents">
+          {
+            evidence.map((e) => (
+              <div class={`paper ${e.cls}`}>
+                <b>{e.title}</b>
+                <span>{e.sub}</span>
+              </div>
+            ))
+          }
+        </div>
+      </article>
+    </div>
+  </div>
+</section>

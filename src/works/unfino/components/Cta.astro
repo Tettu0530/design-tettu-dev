@@ -1,0 +1,15 @@
+<section class="cta" id="demo">
+  <div class="wrap cta-inner">
+    <h2 class="h2">Let Unfino close the books.</h2>
+    <button class="btn btn-light" type="button" id="demo-btn">Book a demo</button>
+    <p class="demo-note" id="demo-note" role="status"></p>
+  </div>
+</section>
+
+<script>
+  // Unfino is fictional, so the demo button says so instead of going nowhere.
+  const note = document.getElementById("demo-note");
+  document.getElementById("demo-btn")?.addEventListener("click", () => {
+    if (note) note.textContent = "Unfino is a fictional product, so there is nothing to book. Thanks for looking.";
+  });
+</script>

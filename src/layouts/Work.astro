@@ -1,0 +1,34 @@
+---
+/**
+ * Document shell for a work. Each work brings its own styles, fonts and favicon;
+ * this only fixes the parts every work needs.
+ */
+interface Props {
+  title: string;
+  description: string;
+  lang?: string;
+  colorScheme?: "dark" | "light" | "light dark";
+  themeColor?: string;
+  /** URL of an SVG favicon. */
+  icon?: string;
+}
+
+const { title, description, lang = "en", colorScheme = "dark", themeColor, icon } = Astro.props;
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="color-scheme" content={colorScheme} />
+    {themeColor && <meta name="theme-color" content={themeColor} />}
+    {icon && <link rel="icon" href={icon} type="image/svg+xml" />}
+    <slot name="head" />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

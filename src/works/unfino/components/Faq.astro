@@ -1,0 +1,42 @@
+---
+const items = [
+  {
+    q: "Does Unfino post entries on its own?",
+    a: "Only the ones you allow. By default it proposes and you approve. Once a type of match has proven itself, you can let it post automatically.",
+  },
+  {
+    q: "How does it work with my ledger?",
+    a: "Unfino connects to your general ledger and bank feeds, reads what it needs, and writes entries back through the same connection, under the same permissions as your team.",
+  },
+  {
+    q: "What happens when the agent is unsure?",
+    a: "It stops and asks. The question goes to the right person with the evidence attached and a proposed answer, so a decision takes a minute rather than an investigation.",
+  },
+  {
+    q: "Can my auditors see what it did?",
+    a: "Yes. Every read, decision and approval is logged, and each entry links to the documents behind it. The log can be exported.",
+  },
+  {
+    q: "How long does it take to start?",
+    a: "Connect a bank feed and your ledger, pick an entity, and Unfino begins matching. You decide how much to hand over, and when.",
+  },
+];
+---
+
+<section class="section" id="faq">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 class="h2">Questions, answered.</h2>
+    </div>
+    <div class="faq">
+      {
+        items.map((i) => (
+          <details>
+            <summary>{i.q}</summary>
+            <p>{i.a}</p>
+          </details>
+        ))
+      }
+    </div>
+  </div>
+</section>

@@ -1,0 +1,114 @@
+---
+const steps = [
+  {
+    name: "Ingest",
+    body: "Bank feeds, card transactions, invoices, receipts and the emails around them, read as they arrive.",
+  },
+  {
+    name: "Match",
+    body: "One to one, one to many, partial payments, fees and currency. Each match comes with a plain-language reason.",
+  },
+  {
+    name: "Resolve",
+    body: "Routine differences are explained and drafted as entries, ready to post under the rules you set.",
+  },
+  {
+    name: "Escalate",
+    body: "What the agent is unsure about goes to a person, with the evidence attached and a proposed answer.",
+  },
+];
+---
+
+<section class="section" id="how">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 class="h2">Click any number. See where it came from.</h2>
+      <p class="lede">
+        Every balance links to the entries behind it, and every entry to the invoice, receipt or bank transaction that
+        supports it.
+      </p>
+    </div>
+
+    <figure>
+      <div
+        class="trail-scroll"
+        role="region"
+        aria-label="Example of an audit trail from a balance to its source documents"
+        tabindex="0"
+      >
+        <div class="trail">
+          <svg aria-hidden="true" width="1000" height="420" viewBox="0 0 1000 420" fill="none">
+            <g stroke="#2e3542" stroke-width="1">
+              <path d="M260 200 C315 200 315 315 370 315"></path>
+              <path d="M630 115 C685 115 685 185 740 185"></path>
+              <path d="M630 315 C685 315 685 275 740 275"></path>
+              <path d="M630 315 C685 315 685 365 740 365"></path>
+            </g>
+            <g stroke="#8b93ff" stroke-width="1.5">
+              <path d="M260 200 C315 200 315 115 370 115"></path>
+              <path d="M630 115 C685 115 685 75 740 75"></path>
+            </g>
+            <g fill="#2e3542">
+              <circle cx="370" cy="315" r="3.5"></circle>
+              <circle cx="630" cy="315" r="3.5"></circle>
+              <circle cx="740" cy="185" r="3.5"></circle>
+              <circle cx="740" cy="275" r="3.5"></circle>
+              <circle cx="740" cy="365" r="3.5"></circle>
+            </g>
+            <g fill="#8b93ff">
+              <circle cx="260" cy="200" r="4"></circle>
+              <circle cx="370" cy="115" r="4"></circle>
+              <circle cx="630" cy="115" r="4"></circle>
+              <circle cx="740" cy="75" r="4"></circle>
+            </g>
+          </svg>
+
+          <div class="t-card t-fig hot">
+            <div class="lab">Accounts payable</div>
+            <div class="num">$184,320.00</div>
+            <div class="sub">Balance sheet, Nov 30</div>
+          </div>
+
+          <div class="t-card t-je hot" style="top: 50px">
+            <div class="id">JE-1840 · Nov 04</div>
+            <div class="ln"><span>Dr 6210 Cloud hosting</span><span>12,480.00</span></div>
+            <div class="ln cr"><span>Cr 2000 Accounts pay.</span><span>12,480.00</span></div>
+          </div>
+          <div class="t-card t-je" style="top: 250px">
+            <div class="id">JE-1851 · Nov 06</div>
+            <div class="ln"><span>Dr 6400 Legal fees</span><span>3,200.00</span></div>
+            <div class="ln cr"><span>Cr 2000 Accounts pay.</span><span>3,200.00</span></div>
+          </div>
+
+          <div class="t-card t-paper" style="top: 20px; height: 110px">
+            <div class="top"><span>INVOICE 2291</span><span>$12,480.00</span></div>
+            <div class="sub">Acme Cloud Services</div>
+            <div class="bars"><i style="width: 90%"></i><i style="width: 70%"></i></div>
+          </div>
+          <div class="t-card t-chip" style="top: 150px">
+            <span class="k">11/04 · ACH debit</span><span class="v">Acme Cloud −12,480.00</span>
+          </div>
+          <div class="t-card t-chip" style="top: 240px">
+            <span class="k">11/06 · Card</span><span class="v">Birch &amp; Co. −3,200.00</span>
+          </div>
+          <div class="t-card t-paper" style="top: 330px; height: 70px; justify-content: center; gap: 4px">
+            <div class="top"><span>RECEIPT</span></div>
+            <div class="sub">Birch &amp; Co. Legal, retainer</div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="trail-note">Sample data.</figcaption>
+    </figure>
+
+    <ol class="steps">
+      {
+        steps.map((s) => (
+          <li>
+            <h3 class="h3">{s.name}</h3>
+            <p class="body">{s.body}</p>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>

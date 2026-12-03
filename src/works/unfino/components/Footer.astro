@@ -1,0 +1,26 @@
+---
+import logo from "../assets/logo/logo.svg?url";
+
+const nav: [href: string, label: string][] = [
+  ["#product", "Product"],
+  ["#how", "How it works"],
+  ["#security", "Security"],
+  ["#pricing", "Pricing"],
+  ["#faq", "FAQ"],
+];
+---
+
+<footer class="foot">
+  <div class="wrap foot-inner">
+    <div class="foot-brand">
+      <img src={logo} alt="Unfino" />
+      <p>
+        Unfino is a fictional company. This page is a design exercise on design.tettu.dev. Company names, quotes and
+        data are made up.
+      </p>
+    </div>
+    <nav aria-label="Footer">
+      {nav.map(([href, label]) => <a href={href}>{label}</a>)}
+    </nav>
+  </div>
+</footer>

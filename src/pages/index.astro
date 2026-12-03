@@ -1,0 +1,33 @@
+---
+import "../styles/gallery.css";
+import { works } from "../works";
+---
+
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>design.tettu.dev</title>
+  </head>
+  <body>
+    <header>
+      <h1>design.tettu.dev</h1>
+      <p>デザインの作品置き場。</p>
+    </header>
+    <main>
+      <ul class="works">
+        {
+          works.map((w) => (
+            <li>
+              <a href={`/${w.slug}/`}>
+                <span class="name">{w.name}</span>
+                <span class="desc">{w.description}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </main>
+  </body>
+</html>

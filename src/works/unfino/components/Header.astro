@@ -1,0 +1,24 @@
+---
+import logo from "../assets/logo/logo.svg?url";
+
+const nav: [href: string, label: string][] = [
+  ["#product", "Product"],
+  ["#how", "How it works"],
+  ["#security", "Security"],
+  ["#pricing", "Pricing"],
+  ["#faq", "FAQ"],
+];
+---
+
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="brand" href="#top" aria-label="Unfino, home"><img src={logo} alt="Unfino" /></a>
+    <nav class="nav" aria-label="Main">
+      {nav.map(([href, label]) => <a href={href}>{label}</a>)}
+    </nav>
+    <div class="bar-actions">
+      <a class="login" href="#top">Log in</a>
+      <a class="btn btn-light" href="#demo">Book a demo</a>
+    </div>
+  </div>
+</header>

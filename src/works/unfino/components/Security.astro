@@ -1,0 +1,35 @@
+---
+const points = [
+  {
+    title: "You set what posts on its own",
+    body: "By default every entry waits for approval. Allow routine matches to post automatically once you trust them, and no further.",
+  },
+  {
+    title: "Every action is on the record",
+    body: "What the agent read, what it decided and who approved it are kept in a log you can export for your auditors.",
+  },
+  {
+    title: "Access follows your roles",
+    body: "Unfino reads and writes only what the people it works for are allowed to, and nothing beyond.",
+  },
+];
+---
+
+<section class="section" id="security">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 class="h2">Agents propose. People approve.</h2>
+      <p class="lede">Unfino works inside the controls your team already trusts.</p>
+    </div>
+    <ul class="trust">
+      {
+        points.map((p) => (
+          <li>
+            <h3 class="h3">{p.title}</h3>
+            <p class="body">{p.body}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
