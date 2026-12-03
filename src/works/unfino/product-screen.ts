@@ -23,7 +23,8 @@ if (app && queueEl && doneEl && detailEl) {
     const open = pending();
     queueEl!.innerHTML = renderQueue(open, selected);
     doneEl!.innerHTML = renderDone(resolved.map((id) => find(id)).filter((c): c is Case => !!c));
-    detailEl!.innerHTML = renderDetail(find(selected) ?? null);
+    const index = open.findIndex((c) => c.id === selected);
+    detailEl!.innerHTML = renderDetail(find(selected) ?? null, { index: Math.max(index, 0), total: open.length });
     if (countEl) countEl.textContent = String(open.length);
   }
 
@@ -32,6 +33,18 @@ if (app && queueEl && doneEl && detailEl) {
     renderAll();
     const c = find(id);
     if (c) announce(`Showing ${c.who}: ${c.why}`);
+  }
+
+  /** Move to the previous / next exception that is still waiting. */
+  function step(dir: 1 | -1): void {
+    const open = pending();
+    if (open.length < 2) return;
+    const i = open.findIndex((c) => c.id === selected);
+    const next = open[(i + dir + open.length) % open.length];
+    if (next) {
+      select(next.id);
+      detailEl!.querySelector<HTMLElement>(`[data-nav="${dir === 1 ? "next" : "prev"}"]`)?.focus({ preventScroll: true });
+    }
   }
 
   function approve(): void {
@@ -61,6 +74,11 @@ if (app && queueEl && doneEl && detailEl) {
     if (item) {
       select(item.dataset.case ?? "");
       item.focus({ preventScroll: true });
+      return;
+    }
+    const nav = target.closest<HTMLElement>("[data-nav]");
+    if (nav) {
+      step(nav.dataset.nav === "next" ? 1 : -1);
       return;
     }
     if (target.closest("[data-approve]")) approve();

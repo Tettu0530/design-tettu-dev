@@ -13,6 +13,8 @@ export interface FlowPart {
 
 export interface Case {
   id: string;
+  /** Shown in the breadcrumb, e.g. "EXC-0141". */
+  ref: string;
   who: string;
   amount: string;
   why: string;
@@ -26,11 +28,14 @@ export interface Case {
   noEntry?: string;
   /** `{like this}` marks a document reference. */
   evidence: string[];
+  /** What the agent did, oldest first. The last line is what it is waiting for. */
+  activity: string[];
 }
 
 export const CASES: Case[] = [
   {
     id: "halden",
+    ref: "EXC-0141",
     who: "Halden Supply",
     amount: "41,267.50",
     why: "One wire, three invoices",
@@ -53,9 +58,16 @@ export const CASES: Case[] = [
       "The {remittance email} lists all three invoices.",
       "The {bank advice} shows the $25.00 fee.",
     ],
+    activity: [
+      "Read 3 invoices and the remittance email",
+      "Matched the wire to INV-1042, INV-1047 and INV-1051",
+      "Drafted entry JE-1862",
+      "Waiting for your approval",
+    ],
   },
   {
     id: "norwick",
+    ref: "EXC-0142",
     who: "Norwick Freight",
     amount: "2,180.00",
     why: "Possible duplicate bill",
@@ -71,9 +83,16 @@ export const CASES: Case[] = [
       "BILL-3318 is dated {Nov 3} and BILL-3342 is dated {Nov 19}.",
       "No credit note was found.",
     ],
+    activity: [
+      "Compared BILL-3342 with earlier bills from Norwick Freight",
+      "Found BILL-3318 with the same PO and amount",
+      "Paused the payment run for BILL-3342",
+      "Waiting for your decision",
+    ],
   },
   {
     id: "card",
+    ref: "EXC-0143",
     who: "Card ending 4471",
     amount: "318.40",
     why: "Receipt is missing",
@@ -92,9 +111,16 @@ export const CASES: Case[] = [
       "No receipt was found in {email or expense uploads}.",
       "The charge fits the cardholder’s {travel policy}.",
     ],
+    activity: [
+      "Found no receipt for the Nov 21 charge",
+      "Asked the cardholder by email on Nov 22",
+      "Booked the charge as pending",
+      "Waiting for a receipt",
+    ],
   },
   {
     id: "lindmark",
+    ref: "EXC-0144",
     who: "Lindmark AB",
     amount: "96.12",
     why: "Exchange rate difference",
@@ -116,6 +142,12 @@ export const CASES: Case[] = [
       "The {bank statement} shows 4,308.52 leaving on Nov 26.",
       "Invoice {INV-0921} was booked at 4,212.40 on Nov 12.",
       "The difference matches the {rate on the bank advice}.",
+    ],
+    activity: [
+      "Compared the bank statement with INV-0921",
+      "Traced the difference to the exchange rate",
+      "Drafted entry JE-1865",
+      "Waiting for your approval",
     ],
   },
 ];

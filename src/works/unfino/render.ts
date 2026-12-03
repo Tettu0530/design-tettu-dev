@@ -3,12 +3,16 @@
  * renders the first view at build time (Astro) and every update in the browser.
  */
 import { BASE_DONE, type Case } from "./cases";
+import { icon, mark } from "./icons";
 
 const ENTITIES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 
 export const esc = (s: string): string => s.replace(/[&<>"']/g, (c) => ENTITIES[c] ?? c);
 
-const withRefs = (s: string): string => esc(s).replace(/\{([^}]+)\}/g, '<span class="ref">$1</span>');
+/** Keep document IDs such as "INV-1051" on one line. */
+const ids = (s: string): string => s.replace(/\b([A-Z]{2,4}-\d{3,4})\b/g, '<span class="nw">$1</span>');
+
+const withRefs = (s: string): string => ids(esc(s).replace(/\{([^}]+)\}/g, '<span class="ref">$1</span>'));
 
 /** The "Needs your decision" list. */
 export function renderQueue(open: Case[], selectedId: string | null): string {
@@ -34,8 +38,14 @@ export function renderDone(resolved: Case[]): string {
     .join("");
 }
 
+/** Position of the open exception among the ones still waiting (zero-based). */
+export interface Position {
+  index: number;
+  total: number;
+}
+
 /** The detail pane. `null` means every exception has been decided. */
-export function renderDetail(c: Case | null): string {
+export function renderDetail(c: Case | null, pos: Position = { index: 0, total: 1 }): string {
   if (!c) {
     return (
       '<div class="app-clear"><h2 class="d-title">The queue is clear</h2>' +
@@ -58,14 +68,36 @@ export function renderDetail(c: Case | null): string {
 
   const evidence = c.evidence.map((e) => `<div class="dim">${withRefs(e)}</div>`).join("");
 
+  const last = c.activity.length - 1;
+  const activity = c.activity
+    .map((a, i) =>
+      i === last
+        ? `<li class="wait"><span class="mk">${icon("dot", 16)}</span><span>${ids(esc(a))}</span></li>`
+        : `<li><span class="mk">${icon("check", 16)}</span><span>${ids(esc(a))}</span></li>`,
+    )
+    .join("");
+
+  const bar =
+    `<div class="d-bar"><div class="crumbs"><span>Review</span>${icon("chevron", 14)}` +
+    `<span class="cur">${esc(c.ref)}</span></div>` +
+    `<div class="d-nav"><span class="count">${pos.index + 1} / ${pos.total}</span>` +
+    `<button type="button" data-nav="prev" aria-label="Previous exception">${icon("up")}</button>` +
+    `<button type="button" data-nav="next" aria-label="Next exception">${icon("down")}</button></div></div>`;
+
+  const agent =
+    `<aside class="agent" aria-label="Unfino activity"><div class="agent-head">${mark(14)}` +
+    `<b>Unfino</b><span>Activity</span></div><ol>${activity}</ol></aside>`;
+
   return (
+    bar +
     `<div class="d-head"><div><h2 class="d-title">${esc(c.why)}</h2>` +
-    `<p class="d-sum">${esc(c.summary)}</p></div>` +
+    `<p class="d-sum">${ids(esc(c.summary))}</p></div>` +
     `<button class="btn btn-accent" type="button" data-approve>${esc(c.action)}</button></div>` +
     `<div class="flow"><div class="flow-top"><span>${esc(c.top.label)}</span><span class="amt">${esc(c.top.amt)}</span></div>` +
     `<div class="flow-parts">${parts}</div>` +
     `<p class="flow-note"><span>${esc(c.note.text)}</span><span class="${c.note.tone}">${esc(c.note.status)}</span></p></div>` +
     `<div class="d-grid"><div class="d-col"><h3>Proposed entry</h3>${entry}</div>` +
-    `<div class="d-col"><h3>Evidence</h3>${evidence}</div></div>`
+    `<div class="d-col"><h3>Evidence</h3>${evidence}</div></div>` +
+    agent
   );
 }
