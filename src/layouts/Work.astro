@@ -1,11 +1,16 @@
 ---
 /**
  * Document shell for a work. Each work brings its own styles, fonts and favicon;
- * this only fixes the parts every work needs.
+ * this sets shared SEO/OG metadata and mounts the floating design.tettu.dev Liquid Glass dock.
  */
+import defaultIcon from "../assets/favicon.svg?url";
+import MetaDock from "../components/MetaDock.astro";
+import { SITE } from "../works";
+
 interface Props {
   title: string;
   description: string;
+  slug?: string;
   lang?: string;
   colorScheme?: "dark" | "light" | "light dark";
   themeColor?: string;
@@ -13,7 +18,10 @@ interface Props {
   icon?: string;
 }
 
-const { title, description, lang = "en", colorScheme = "dark", themeColor, icon } = Astro.props;
+const { title, description, slug, lang = "en", colorScheme = "dark", themeColor, icon = defaultIcon } = Astro.props;
+const canonical = new URL(Astro.url.pathname, SITE.url).href;
+const currentSlug = slug ?? Astro.url.pathname.replace(/^\/|\/$/g, "").split("/")[0];
+const dockTone: "dark" | "light" = colorScheme === "light" ? "light" : "dark";
 ---
 
 <!doctype html>
@@ -25,10 +33,20 @@ const { title, description, lang = "en", colorScheme = "dark", themeColor, icon 
     <meta name="description" content={description} />
     <meta name="color-scheme" content={colorScheme} />
     {themeColor && <meta name="theme-color" content={themeColor} />}
-    {icon && <link rel="icon" href={icon} type="image/svg+xml" />}
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href={icon} type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
     <slot name="head" />
   </head>
   <body>
     <slot />
+    <MetaDock currentSlug={currentSlug} tone={dockTone} />
   </body>
 </html>

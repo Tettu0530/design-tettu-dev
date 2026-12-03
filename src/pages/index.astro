@@ -1,6 +1,13 @@
 ---
+import favicon from "../assets/favicon.svg?url";
+import GalleryToolbar from "../components/GalleryToolbar";
+import SiteHeader from "../components/SiteHeader";
+import "../styles/liquid-glass.css";
 import "../styles/gallery.css";
-import { works } from "../works";
+import { SITE, works } from "../works";
+
+const canonical = `${SITE.url}/`;
+const categories = [...new Set(works.map((w) => w.category))];
 ---
 
 <!doctype html>
@@ -8,26 +15,193 @@ import { works } from "../works";
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>design.tettu.dev</title>
+    <title>{SITE.name} — Design Gallery by tettu0530</title>
+    <meta name="description" content={SITE.description} />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#f5f5f7" />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href={favicon} type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:title" content={`${SITE.name} — Design Gallery`} />
+    <meta property="og:description" content={SITE.description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={`${SITE.name} — Design Gallery`} />
+    <meta name="twitter:description" content={SITE.description} />
   </head>
   <body>
-    <header>
-      <h1>design.tettu.dev</h1>
-      <p>デザインの作品置き場。</p>
-    </header>
-    <main>
-      <ul class="works">
-        {
-          works.map((w) => (
-            <li>
-              <a href={`/${w.slug}/`}>
-                <span class="name">{w.name}</span>
-                <span class="desc">{w.description}</span>
-              </a>
-            </li>
-          ))
-        }
-      </ul>
+    <div class="g-page-aura" aria-hidden="true"></div>
+    <a class="skip" href="#main">本文へ移動</a>
+
+    <SiteHeader client:load showTabs />
+
+    <main id="main" class="g-main">
+      <div id="top"></div>
+
+      <section class="g-gallery g-wrap" id="works" aria-labelledby="works-title">
+        <div class="g-gallery-head">
+          <div>
+            <h1 class="g-page-title" id="works-title">作品ギャラリー</h1>
+            <p class="g-page-sub">
+              架空のプロダクトやブランドを題材に、UI とビジュアルを突き詰めるデザインアーカイブ。
+            </p>
+          </div>
+          <p class="g-sec-note" data-works-count aria-live="polite">{works.length} 件を表示中</p>
+        </div>
+
+        <GalleryToolbar client:load categories={categories} totalWorks={works.length} />
+
+        <ul class="g-works" data-works-list>
+          {
+            works.map((w, idx) => {
+              const searchIndex = [w.name, w.slug, w.tagline, w.description, w.category, w.year, w.tone, ...w.tags]
+                .join(" ")
+                .toLowerCase();
+              return (
+                <li
+                  data-work-item
+                  data-order={idx}
+                  data-name={w.name.toLowerCase()}
+                  data-category={w.category}
+                  data-year={w.year}
+                  data-tone={w.tone}
+                  data-search={searchIndex}
+                >
+                  <a class="w-stage" href={`/${w.slug}/`} style={`--w-surface:${w.surface}`}>
+                    <div class="w-card">
+                      <div class="w-meta">
+                        <span>{w.category}</span>
+                        <span>{w.year}</span>
+                      </div>
+                      <h2 class="w-name">{w.name}</h2>
+                      <p class="w-tagline">{w.tagline}</p>
+                      <p class="w-desc">{w.description}</p>
+                      <span class="w-cta">
+                        <span>作品を開く</span>
+                        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M3.5 8h9M9 4.5 12.5 8 9 11.5" />
+                        </svg>
+                      </span>
+                    </div>
+
+                    <div class="w-preview" aria-hidden="true">
+                      <div class="wp-inner">
+                        <div class="wp-bar">
+                          <span class="wp-logo">
+                            <svg width="13" height="15" viewBox="9.5 4 31.5 37.5">
+                              <path d="M12 9V27A12 12 0 0 0 36 27V9" fill="none" stroke="#eceef2" stroke-width="5" stroke-linecap="round" />
+                              <circle cx="36" cy="9" r="5" fill={w.accent} />
+                            </svg>
+                            <span class="wp-wordmark">
+                              {w.slug === "unfino" ? (
+                                <>
+                                  <span class="wp-dim">Un</span>fino
+                                </>
+                              ) : (
+                                w.name
+                              )}
+                            </span>
+                          </span>
+                          <span>/{w.slug}/</span>
+                        </div>
+
+                        <div class="wp-hero">
+                          <b>{w.tagline}</b>
+                          <span class="wp-hero-btn">Book a demo</span>
+                        </div>
+
+                        <div class="wp-app">
+                          <div class="wp-q">
+                            <div class="wp-qi on">
+                              <b>Halden Supply</b>
+                              <span>41,267.50</span>
+                            </div>
+                            <div class="wp-qi">
+                              <b>Norwick Freight</b>
+                              <span>2,180.00</span>
+                            </div>
+                            <div class="wp-qi">
+                              <b>Lindmark AB</b>
+                              <span>96.12</span>
+                            </div>
+                          </div>
+                          <div class="wp-d">
+                            <div class="wp-flow-top">
+                              <span>Wire received, Nov 28</span>
+                              <span>$41,267.50</span>
+                            </div>
+                            <div class="wp-flow-parts">
+                              <span>18,400.00</span>
+                              <span>14,250.00</span>
+                              <span>8,642.50</span>
+                            </div>
+                            <div class="wp-foot">
+                              <span>JE-1862 · 2 sources</span>
+                              <span class="ok">Balanced</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </a>
+                </li>
+              );
+            })
+          }
+        </ul>
+
+        <div class="g-empty" data-works-empty hidden>
+          <p class="g-empty-title">条件に一致する作品が見つかりませんでした。</p>
+          <p class="g-empty-sub">キーワードや絞り込み条件を変更してみてください。</p>
+          <button class="w-cta" type="button" data-reset-filters>条件をリセット</button>
+        </div>
+      </section>
+
+      <section class="g-section g-wrap" id="about" aria-labelledby="about-title">
+        <div class="g-sec-head">
+          <h2 class="g-h2" id="about-title">このサイトについて</h2>
+        </div>
+
+        <div class="g-about">
+          <article class="g-about-card">
+            <h3>すべて架空のプロダクト</h3>
+            <p>
+              掲載しているブランド・企業名・ロゴ・数値・引用はすべてデザイン制作のための架空データです。実在の企業やサービスとは関係ありません。
+            </p>
+          </article>
+          <article class="g-about-card">
+            <h3>1 作品 1 ページで独立</h3>
+            <p>
+              各作品はそれぞれの世界観に合わせたタイポグラフィ・配色・インタラクションで設計し、右下のドックからいつでもギャラリーへ戻れます。
+            </p>
+          </article>
+          <article class="g-about-card">
+            <h3>メインポートフォリオ</h3>
+            <p>
+              開発プロジェクト、技術領域、経歴や連絡先はメインサイトにまとめています。
+            </p>
+            <a class="g-inline-link" href={SITE.mainUrl} rel="noopener noreferrer">
+              <span>tettu.dev を開く</span>
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 11 11 5M6 5h5v5" />
+              </svg>
+            </a>
+          </article>
+        </div>
+      </section>
     </main>
+
+    <footer class="g-foot">
+      <div class="g-wrap g-foot-inner">
+        <span>© 2026 tettu0530 · {SITE.name}</span>
+        <nav class="g-foot-links" aria-label="フッターリンク">
+          <a href={SITE.mainUrl} rel="noopener noreferrer">tettu.dev ↗</a>
+          <a href={SITE.githubUrl} rel="noopener noreferrer">GitHub ↗</a>
+          <a href={SITE.xUrl} rel="noopener noreferrer">X ↗</a>
+          <a href="#top">ページトップへ ↑</a>
+        </nav>
+      </div>
+    </footer>
   </body>
 </html>

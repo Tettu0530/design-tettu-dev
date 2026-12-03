@@ -1,5 +1,10 @@
 ---
+import favicon from "../assets/favicon.svg?url";
+import NotFoundCard from "../components/NotFoundCard";
+import SiteHeader from "../components/SiteHeader";
+import "../styles/liquid-glass.css";
 import "../styles/gallery.css";
+import { SITE } from "../works";
 ---
 
 <!doctype html>
@@ -7,16 +12,17 @@ import "../styles/gallery.css";
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>404 | design.tettu.dev</title>
+    <title>404 | {SITE.name}</title>
     <meta name="robots" content="noindex" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#f5f5f7" />
+    <link rel="icon" href={favicon} type="image/svg+xml" />
   </head>
   <body>
-    <header>
-      <h1>404</h1>
-      <p>ページが見つかりませんでした。</p>
-    </header>
-    <main>
-      <p><a href="/">作品一覧に戻る</a></p>
+    <SiteHeader client:load />
+
+    <main class="g-404-main">
+      <NotFoundCard client:load />
     </main>
   </body>
 </html>

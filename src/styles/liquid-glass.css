@@ -1,0 +1,12 @@
+@import "tailwindcss/theme.css";
+@import "tailwindcss/utilities.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Keep Tailwind Preflight disabled so independent work pages (e.g. /unfino/) are never affected.
+   Provide zero-specificity border defaults scoped strictly to Liquid Glass surfaces. */
+:where([data-glass-host], [data-glass-host] *, [data-glass-popup], [data-glass-popup] *) {
+  box-sizing: border-box;
+  border-width: 0;
+  border-style: solid;
+}
