@@ -2,3 +2,7 @@
 body { max-width: 960px; margin: 0 auto; padding: 4rem 1.5rem; }
 .works { list-style: none; padding: 0; display: grid; gap: 1.5rem;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.works a { display: flex; flex-direction: column; gap: .35rem; padding: 1.25rem; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); border-radius: 12px; text-decoration: none; color: inherit; transition: border-color .15s; }
+.works a:hover { border-color: color-mix(in srgb, currentColor 45%, transparent); }
+.works .name { font-weight: 600; letter-spacing: -.01em; }
+.works .desc { font-size: .9rem; opacity: .7; }

@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Unfino — Autonomous finance operations</title>
+  <meta name="description" content="Unfino reconciles your accounts, drafts the entries, and shows its evidence. A fictional product, made as a design exercise.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#07080a">
+  <link rel="icon" href="./assets/logo/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="./assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap bar">
+      <a class="brand" href="#top" aria-label="Unfino, home"><img src="./assets/logo/logo.svg" alt="Unfino"></a>
+      <nav class="nav" aria-label="Main">
+        <a href="#product">Product</a>
+        <a href="#how">How it works</a>
+        <a href="#security">Security</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <div class="bar-actions">
+        <a class="login" href="#top">Log in</a>
+        <a class="btn btn-light" href="#demo">Book a demo</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="wrap hero-inner">
+        <h1 class="h1">Autonomous finance operations.</h1>
+        <div class="hero-foot">
+          <p class="lede">Unfino reconciles your accounts, drafts the entries, and shows its evidence. Your team reviews only what needs a decision.</p>
+          <a class="btn btn-light" href="#demo">Book a demo</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="app-section" id="product" aria-label="Unfino product screen">
+      <div class="wrap">
+        <div class="app" id="app">
+          <div class="app-side" aria-hidden="true">
+            <div class="org">Northlane Inc.</div>
+            <div class="item on"><span>Review</span><span id="review-count">4</span></div>
+            <div class="item">Reconciliations</div>
+            <div class="item">Journal entries</div>
+            <div class="item">Evidence</div>
+            <div class="item">Close checklist</div>
+            <div class="group">Accounts</div>
+            <div class="item">Operating</div>
+            <div class="item">Payroll</div>
+            <div class="item">Corporate cards</div>
+          </div>
+
+          <div class="app-queue">
+            <h3>Needs your decision</h3>
+            <ul id="queue">
+              <li><button class="q-item" type="button" data-case="halden" aria-current="true"><span class="row"><span class="who">Halden Supply</span><span>41,267.50</span></span><span class="why">One wire, three invoices</span></button></li>
+              <li><button class="q-item" type="button" data-case="norwick"><span class="row"><span class="who">Norwick Freight</span><span>2,180.00</span></span><span class="why">Possible duplicate bill</span></button></li>
+              <li><button class="q-item" type="button" data-case="card"><span class="row"><span class="who">Card ending 4471</span><span>318.40</span></span><span class="why">Receipt is missing</span></button></li>
+              <li><button class="q-item" type="button" data-case="lindmark"><span class="row"><span class="who">Lindmark AB</span><span>96.12</span></span><span class="why">Exchange rate difference</span></button></li>
+            </ul>
+            <h3 class="done-title">Matched today</h3>
+            <ul class="done-list" id="done">
+              <li class="q-done"><span>November payroll</span><span>128,904.16</span></li>
+              <li class="q-done"><span>December lease</span><span>22,500.00</span></li>
+              <li class="q-done"><span>Card settlement</span><span>9,417.83</span></li>
+              <li class="q-done"><span>Insurance premium</span><span>3,150.00</span></li>
+            </ul>
+          </div>
+
+          <div class="app-detail" id="detail">
+            <div class="d-head">
+              <div>
+                <h2 class="d-title">One wire, three invoices</h2>
+                <p class="d-sum">Halden Supply paid three invoices together, and the bank kept $25.00 as a wire fee.</p>
+              </div>
+              <button class="btn btn-accent" type="button" data-approve>Approve entry</button>
+            </div>
+            <div class="flow">
+              <div class="flow-top"><span>Wire received, Nov 28</span><span class="amt">$41,267.50</span></div>
+              <div class="flow-parts">
+                <div class="flow-part" style="flex: 18400 1 0"><span class="lab">INV-1042</span><span class="amt">18,400.00</span></div>
+                <div class="flow-part" style="flex: 14250 1 0"><span class="lab">INV-1047</span><span class="amt">14,250.00</span></div>
+                <div class="flow-part" style="flex: 8642.5 1 0"><span class="lab">INV-1051</span><span class="amt">8,642.50</span></div>
+              </div>
+              <p class="flow-note"><span>Invoices 41,292.50, less wire fee 25.00</span><span class="ok">Balanced</span></p>
+            </div>
+            <div class="d-grid">
+              <div class="d-col">
+                <h3>Proposed entry</h3>
+                <div class="line"><span>Debit Cash</span><span>41,267.50</span></div>
+                <div class="line"><span>Debit Bank fees</span><span>25.00</span></div>
+                <div class="line"><span>Credit Accounts receivable</span><span>41,292.50</span></div>
+              </div>
+              <div class="d-col">
+                <h3>Evidence</h3>
+                <div class="dim">No single invoice matched the wire.</div>
+                <div class="dim">The <span class="ref">remittance email</span> lists all three invoices.</div>
+                <div class="dim">The <span class="ref">bank advice</span> shows the $25.00 fee.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="sr-only" id="status" role="status"></p>
+      </div>
+    </section>
+
+    <!-- Customer names are fictional (data/companies.json). Logos are not designed yet; names are set in type for now. -->
+    <section class="logos" aria-label="Customers">
+      <div class="wrap logos-inner">
+        <p>Used by finance teams at</p>
+        <ul>
+          <li>Halden Supply</li>
+          <li>Norwick Freight</li>
+          <li>Northlane</li>
+          <li>Meridell Health</li>
+          <li>Fernwild Outdoor</li>
+          <li>Hollinbrook Capital</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="problem">
+      <div class="wrap problem">
+        <h2 class="h2">Month-end shouldn’t take a week.</h2>
+        <ul class="problem-list">
+          <li><h3 class="h3">Most of the close is matching.</h3><p class="body">A payment to an invoice, a charge to a receipt, a bank line to a ledger entry. Careful work that follows rules, until it doesn’t.</p></li>
+          <li><h3 class="h3">The exceptions hide in the routine.</h3><p class="body">A duplicate bill or a missing receipt is easy to miss when you are matching by hand at the end of a long day.</p></li>
+          <li><h3 class="h3">Unfino does the matching and brings you the exceptions.</h3><p class="body">Each one arrives with a proposed entry and the evidence behind it. You decide.</p></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="how">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 class="h2">Click any number. See where it came from.</h2>
+          <p class="lede">Every balance links to the entries behind it, and every entry to the invoice, receipt or bank transaction that supports it.</p>
+        </div>
+        <figure>
+          <div class="trail-scroll" role="region" aria-label="Example of an audit trail from a balance to its source documents" tabindex="0">
+            <div class="trail">
+              <svg aria-hidden="true" width="1000" height="420" viewBox="0 0 1000 420" fill="none">
+                <g stroke="#2e3542" stroke-width="1">
+                  <path d="M260 200 C315 200 315 315 370 315"/>
+                  <path d="M630 115 C685 115 685 185 740 185"/>
+                  <path d="M630 315 C685 315 685 275 740 275"/>
+                  <path d="M630 315 C685 315 685 365 740 365"/>
+                </g>
+                <g stroke="#8b93ff" stroke-width="1.5">
+                  <path d="M260 200 C315 200 315 115 370 115"/>
+                  <path d="M630 115 C685 115 685 75 740 75"/>
+                </g>
+                <g fill="#2e3542">
+                  <circle cx="370" cy="315" r="3.5"/><circle cx="630" cy="315" r="3.5"/>
+                  <circle cx="740" cy="185" r="3.5"/><circle cx="740" cy="275" r="3.5"/><circle cx="740" cy="365" r="3.5"/>
+                </g>
+                <g fill="#8b93ff">
+                  <circle cx="260" cy="200" r="4"/><circle cx="370" cy="115" r="4"/>
+                  <circle cx="630" cy="115" r="4"/><circle cx="740" cy="75" r="4"/>
+                </g>
+              </svg>
+
+              <div class="t-card t-fig hot">
+                <div class="lab">Accounts payable</div>
+                <div class="num">$184,320.00</div>
+                <div class="sub">Balance sheet, Nov 30</div>
+              </div>
+
+              <div class="t-card t-je hot" style="top: 50px">
+                <div class="id">JE-1840 · Nov 04</div>
+                <div class="ln"><span>Dr 6210 Cloud hosting</span><span>12,480.00</span></div>
+                <div class="ln cr"><span>Cr 2000 Accounts pay.</span><span>12,480.00</span></div>
+              </div>
+              <div class="t-card t-je" style="top: 250px">
+                <div class="id">JE-1851 · Nov 06</div>
+                <div class="ln"><span>Dr 6400 Legal fees</span><span>3,200.00</span></div>
+                <div class="ln cr"><span>Cr 2000 Accounts pay.</span><span>3,200.00</span></div>
+              </div>
+
+              <div class="t-card t-paper" style="top: 20px; height: 110px">
+                <div class="top"><span>INVOICE 2291</span><span>$12,480.00</span></div>
+                <div class="sub">Acme Cloud Services</div>
+                <div class="bars"><i style="width: 90%"></i><i style="width: 70%"></i></div>
+              </div>
+              <div class="t-card t-chip" style="top: 150px">
+                <span class="k">11/04 · ACH debit</span><span class="v">Acme Cloud  −12,480.00</span>
+              </div>
+              <div class="t-card t-chip" style="top: 240px">
+                <span class="k">11/06 · Card</span><span class="v">Birch &amp; Co.  −3,200.00</span>
+              </div>
+              <div class="t-card t-paper" style="top: 330px; height: 70px; justify-content: center; gap: 4px">
+                <div class="top"><span>RECEIPT</span></div>
+                <div class="sub">Birch &amp; Co. Legal, retainer</div>
+              </div>
+            </div>
+          </div>
+          <figcaption class="trail-note">Sample data.</figcaption>
+        </figure>
+
+        <ol class="steps">
+          <li><h3 class="h3">Ingest</h3><p class="body">Bank feeds, card transactions, invoices, receipts and the emails around them, read as they arrive.</p></li>
+          <li><h3 class="h3">Match</h3><p class="body">One to one, one to many, partial payments, fees and currency. Each match comes with a plain-language reason.</p></li>
+          <li><h3 class="h3">Resolve</h3><p class="body">Routine differences are explained and drafted as entries, ready to post under the rules you set.</p></li>
+          <li><h3 class="h3">Escalate</h3><p class="body">What the agent is unsure about goes to a person, with the evidence attached and a proposed answer.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 class="h2">The close, handled the way an accountant would.</h2>
+        </div>
+        <div class="bento">
+          <article class="card c-recon">
+            <div class="txt">
+              <h3 class="h3">Reconciliation that explains itself</h3>
+              <p class="body">Partial payments, fees and many-to-one matches are resolved, and every match says why.</p>
+            </div>
+            <div class="mini-flow" aria-label="Example: one invoice paid in two parts">
+              <div class="t"><span>INV-1103, invoice</span><span>$10,000.00</span></div>
+              <div class="p">
+                <div style="flex: 6 1 0"><span>Payment, Nov 2</span><span>6,000.00</span></div>
+                <div style="flex: 4 1 0"><span>Payment, Nov 14</span><span>4,000.00</span></div>
+              </div>
+            </div>
+          </article>
+
+          <article class="card c-list">
+            <div class="txt">
+              <h3 class="h3">A close checklist that moves</h3>
+              <p class="body">Tasks complete as the work does.</p>
+            </div>
+            <ul class="checks">
+              <li class="done"><span class="dot"></span>Bank accounts reconciled</li>
+              <li class="done"><span class="dot"></span>Payroll accrued</li>
+              <li class="run"><span class="dot"></span>Prepaid expenses amortized</li>
+              <li class="wait"><span class="dot"></span>Intercompany balances eliminated</li>
+              <li class="wait"><span class="dot"></span>Controller review</li>
+            </ul>
+          </article>
+
+          <article class="card c-dupe">
+            <div class="txt">
+              <h3 class="h3">Notices what a careful reviewer would</h3>
+              <p class="body">Duplicates, odd amounts and missing documents surface before they are paid.</p>
+            </div>
+            <div>
+              <div class="dupes">
+                <div class="paper"><b>BILL-3318</b><span>Norwick Freight</span><span>PO 7710 · $2,180.00</span></div>
+                <div class="paper"><b>BILL-3342</b><span>Norwick Freight</span><span>PO 7710 · $2,180.00</span></div>
+              </div>
+              <p class="dupe-note" style="margin-top: 12px">Same PO, same amount, 16 days apart.</p>
+            </div>
+          </article>
+
+          <article class="card c-vault">
+            <div class="txt">
+              <h3 class="h3">Every entry carries its evidence</h3>
+              <p class="body">Emails, bank advices and invoices are attached to the entries they support, so an auditor’s question has a link for an answer.</p>
+            </div>
+            <div class="vault" aria-label="Example evidence documents">
+              <div class="paper p1"><b>Remittance email</b><span>Halden Supply, Nov 28</span></div>
+              <div class="paper p2"><b>Bank advice</b><span>Wire fee $25.00</span></div>
+              <div class="paper p3"><b>Invoice 1042</b><span>Halden Supply</span></div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="security">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 class="h2">Agents propose. People approve.</h2>
+          <p class="lede">Unfino works inside the controls your team already trusts.</p>
+        </div>
+        <ul class="trust">
+          <li><h3 class="h3">You set what posts on its own</h3><p class="body">By default every entry waits for approval. Allow routine matches to post automatically once you trust them, and no further.</p></li>
+          <li><h3 class="h3">Every action is on the record</h3><p class="body">What the agent read, what it decided and who approved it are kept in a log you can export for your auditors.</p></li>
+          <li><h3 class="h3">Access follows your roles</h3><p class="body">Unfino reads and writes only what the people it works for are allowed to, and nothing beyond.</p></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="integrations">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 class="h2">Works with the systems you already run.</h2>
+        </div>
+        <ul class="int">
+          <li><span class="n">Cindral Bank</span><span class="k">Bank feeds</span></li>
+          <li><span class="n">Ostrel Pay</span><span class="k">Payments</span></li>
+          <li><span class="n">Orvane</span><span class="k">Payroll and HR</span></li>
+          <li><span class="n">Kestrune</span><span class="k">Data warehouse</span></li>
+          <li><span class="n">Quillmere</span><span class="k">Contracts and documents</span></li>
+          <li><span class="n">Your ledger</span><span class="k">Any general ledger, through our API</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="customers">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 class="h2">What changes for the team.</h2>
+        </div>
+        <div class="quotes">
+          <blockquote class="quote">
+            <p>Remittances that took an afternoon to untangle now arrive as one proposed entry with the emails attached.</p>
+            <footer><b>Controller</b>Halden Supply</footer>
+          </blockquote>
+          <blockquote class="quote">
+            <p>Our auditors ask where a number came from. Now I send a link.</p>
+            <footer><b>VP Finance</b>Meridell Health</footer>
+          </blockquote>
+          <blockquote class="quote">
+            <p>We still review everything that matters. We just stopped matching by hand.</p>
+            <footer><b>Accounting Manager</b>Northlane</footer>
+          </blockquote>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="pricing">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 class="h2">Start with one entity. Grow from there.</h2>
+        </div>
+        <div class="plans">
+          <article class="plan">
+            <div><h3 class="h3">Starter</h3><p class="for">One entity, 30 days</p></div>
+            <p class="price">Free pilot</p>
+            <ul>
+              <li>Bank and card reconciliation</li>
+              <li>Match explanations</li>
+              <li>Email support</li>
+            </ul>
+            <a class="btn btn-quiet" href="#demo">Talk to us</a>
+          </article>
+          <article class="plan main">
+            <div><h3 class="h3">Growth</h3><p class="for">For teams closing every month</p></div>
+            <p class="price">Per entity</p>
+            <ul>
+              <li>Everything in Starter</li>
+              <li>Close checklist and approvals</li>
+              <li>Evidence vault</li>
+              <li>Multiple entities</li>
+            </ul>
+            <a class="btn btn-quiet" href="#demo">Talk to us</a>
+          </article>
+          <article class="plan">
+            <div><h3 class="h3">Enterprise</h3><p class="for">For groups and regulated teams</p></div>
+            <p class="price">Custom</p>
+            <ul>
+              <li>Everything in Growth</li>
+              <li>Single sign-on and role mapping</li>
+              <li>Audit log export</li>
+              <li>Dedicated support</li>
+            </ul>
+            <a class="btn btn-quiet" href="#demo">Talk to us</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="faq">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 class="h2">Questions, answered.</h2>
+        </div>
+        <div class="faq">
+          <details>
+            <summary>Does Unfino post entries on its own?</summary>
+            <p>Only the ones you allow. By default it proposes and you approve. Once a type of match has proven itself, you can let it post automatically.</p>
+          </details>
+          <details>
+            <summary>How does it work with my ledger?</summary>
+            <p>Unfino connects to your general ledger and bank feeds, reads what it needs, and writes entries back through the same connection, under the same permissions as your team.</p>
+          </details>
+          <details>
+            <summary>What happens when the agent is unsure?</summary>
+            <p>It stops and asks. The question goes to the right person with the evidence attached and a proposed answer, so a decision takes a minute rather than an investigation.</p>
+          </details>
+          <details>
+            <summary>Can my auditors see what it did?</summary>
+            <p>Yes. Every read, decision and approval is logged, and each entry links to the documents behind it. The log can be exported.</p>
+          </details>
+          <details>
+            <summary>How long does it take to start?</summary>
+            <p>Connect a bank feed and your ledger, pick an entity, and Unfino begins matching. You decide how much to hand over, and when.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta" id="demo">
+      <div class="wrap cta-inner">
+        <h2 class="h2">Let Unfino close the books.</h2>
+        <button class="btn btn-light" type="button" id="demo-btn">Book a demo</button>
+        <p class="demo-note" id="demo-note" role="status"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-inner">
+      <div class="foot-brand">
+        <img src="./assets/logo/logo.svg" alt="Unfino">
+        <p>Unfino is a fictional company. This page is a design exercise on design.tettu.dev. Company names, quotes and data are made up.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="#product">Product</a>
+        <a href="#how">How it works</a>
+        <a href="#security">Security</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>
