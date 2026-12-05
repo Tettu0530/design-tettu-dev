@@ -1,0 +1,19 @@
+---
+import Work from "../../layouts/Work.astro";
+import "../../works/aera/style.css";
+import favicon from "../../works/aera/assets/favicon.svg?url";
+import AeraPage from "../../works/aera/AeraPage";
+---
+
+<Work
+  slug="aera"
+  lang="ja"
+  title="Aera 1 — 薄さという、彫刻。"
+  description="厚さ5.6 mm、グレード5チタニウム。リアルタイム3DハードウェアとGSAPスクロール演出で体験する架空のフラッグシップスマートフォン Aera 1。"
+  colorScheme="dark"
+  themeColor="#000000"
+  icon={favicon}
+>
+  <a class="aera-skip" href="#main">メインコンテンツへスキップ</a>
+  <AeraPage client:load />
+</Work>

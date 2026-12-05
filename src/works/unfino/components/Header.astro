@@ -1,24 +1,265 @@
 ---
 import logo from "../assets/logo/logo.svg?url";
 
-const nav: [href: string, label: string][] = [
-  ["#product", "Product"],
-  ["#how", "How it works"],
-  ["#security", "Security"],
-  ["#pricing", "Pricing"],
-  ["#faq", "FAQ"],
+interface FeatureItem {
+  title: string;
+  desc: string;
+  href: string;
+  openView?: "review" | "reconciliations" | "journal" | "evidence" | "checklist";
+}
+
+interface QuickLink {
+  label: string;
+  href: string;
+  openView?: "review" | "reconciliations" | "journal" | "evidence" | "checklist";
+}
+
+interface MenuPanel {
+  id: string;
+  label: string;
+  col1: FeatureItem[];
+  col2: FeatureItem[];
+  col3: QuickLink[];
+  footer: {
+    tag: string;
+    text: string;
+    cta: string;
+    href: string;
+    openView?: "review" | "reconciliations" | "journal" | "evidence" | "checklist";
+  };
+}
+
+const panels: MenuPanel[] = [
+  {
+    id: "product",
+    label: "Product",
+    col1: [
+      {
+        title: "Reconciliation",
+        desc: "Match bank wires, card settlements, and open invoices automatically",
+        href: "#product",
+        openView: "reconciliations",
+      },
+      {
+        title: "Close checklist",
+        desc: "Track sign-offs and lock every accounting period on schedule",
+        href: "#product",
+        openView: "checklist",
+      },
+    ],
+    col2: [
+      {
+        title: "AI and automations",
+        desc: "Agents that draft journal entries and trace wire fees end to end",
+        href: "#how",
+      },
+      {
+        title: "Evidence vault",
+        desc: "Bind every ledger line directly to its backing remittance or receipt",
+        href: "#product",
+        openView: "evidence",
+      },
+    ],
+    col3: [
+      { label: "Integration directory", href: "#integrations" },
+      { label: "Journal entries", href: "#product", openView: "journal" },
+      { label: "Capabilities", href: "#features" },
+      { label: "Security", href: "#security" },
+    ],
+    footer: {
+      tag: "New",
+      text: "Autonomous wire-fee tracing & live audit links",
+      cta: "Try workspace",
+      href: "#product",
+      openView: "review",
+    },
+  },
+  {
+    id: "solutions",
+    label: "Solutions",
+    col1: [
+      {
+        title: "Controllers",
+        desc: "Approve real exceptions while routine entries post themselves",
+        href: "#problem",
+      },
+      {
+        title: "Multi-entity finance",
+        desc: "Unify operating, payroll, and corporate card feeds across entities",
+        href: "#pricing",
+      },
+    ],
+    col2: [
+      {
+        title: "Continuous close",
+        desc: "Keep every account reconciled daily instead of at month-end",
+        href: "#how",
+      },
+      {
+        title: "Duplicate & FX guard",
+        desc: "Pause double-billed POs and flag exchange drift before settlement",
+        href: "#features",
+      },
+    ],
+    col3: [
+      { label: "Halden Supply", href: "#customers" },
+      { label: "Meridell Health", href: "#customers" },
+      { label: "Northlane Inc.", href: "#customers" },
+      { label: "Compare plans", href: "#pricing" },
+    ],
+    footer: {
+      tag: "Case study",
+      text: "How Northlane cut month-end close from 9 days to 2",
+      cta: "Read stories",
+      href: "#customers",
+    },
+  },
+  {
+    id: "resources",
+    label: "Resources",
+    col1: [
+      {
+        title: "Security & controls",
+        desc: "Read-only bank feeds, approval gates, and immutable audit trails",
+        href: "#security",
+      },
+      {
+        title: "Connected stack",
+        desc: "Direct sync with Cindral Bank, Ostrel Pay, Orvane, and your ledger",
+        href: "#integrations",
+      },
+    ],
+    col2: [
+      {
+        title: "How Unfino works",
+        desc: "Follow one wire from clearing to balanced double-entry posting",
+        href: "#how",
+      },
+      {
+        title: "Frequently asked",
+        desc: "Details on ledger sync, approval thresholds, and rollout",
+        href: "#faq",
+      },
+    ],
+    col3: [
+      { label: "Live workspace", href: "#product", openView: "review" },
+      { label: "Pricing", href: "#pricing" },
+      { label: "FAQ", href: "#faq" },
+      { label: "Book a demo", href: "#demo" },
+    ],
+    footer: {
+      tag: "Note",
+      text: "Unfino is a fictional finance ops product built as a design exercise",
+      cta: "Book a demo",
+      href: "#demo",
+    },
+  },
 ];
 ---
 
-<header class="site-header">
+<header class="site-header" data-unfino-header>
   <div class="wrap bar">
     <a class="brand" href="#top" aria-label="Unfino, home"><img src={logo} alt="Unfino" /></a>
-    <nav class="nav" aria-label="Main">
-      {nav.map(([href, label]) => <a href={href}>{label}</a>)}
+
+    <nav class="nav" aria-label="Main" data-nav-bar>
+      <span class="nav-pill" aria-hidden="true" data-nav-pill></span>
+      {
+        panels.map((p, idx) => (
+          <button
+            type="button"
+            class="nav-item nav-trigger"
+            data-nav-item
+            data-menu-trigger={idx}
+            aria-expanded="false"
+            aria-controls={`mega-panel-${p.id}`}
+          >
+            {p.label}
+          </button>
+        ))
+      }
+      <a class="nav-item" href="#customers" data-nav-item>Customers</a>
+      <a class="nav-item" href="#pricing" data-nav-item>Pricing</a>
+      <a class="nav-item" href="#faq" data-nav-item>FAQ</a>
     </nav>
+
     <div class="bar-actions">
-      <a class="login" href="#top">Log in</a>
+      <span class="bar-sep" aria-hidden="true"></span>
+      <a class="login" href="#product">Log in</a>
       <a class="btn btn-light" href="#demo">Book a demo</a>
     </div>
   </div>
+
+  <div class="mega-wrap" data-mega-wrap data-open="false" aria-hidden="true">
+    <div class="mega-shell">
+      <div class="mega-viewport" data-mega-viewport>
+        {
+          panels.map((p) => (
+            <div
+              class="mega-panel"
+              id={`mega-panel-${p.id}`}
+              data-mega-panel
+              data-state="hidden"
+              aria-hidden="true"
+            >
+              <div class="mega-card">
+                <div class="mega-col">
+                  {p.col1.map((item) => (
+                    <a
+                      class="mega-item"
+                      href={item.href}
+                      data-open-view={item.openView}
+                    >
+                      <b>{item.title}</b>
+                      <span>{item.desc}</span>
+                    </a>
+                  ))}
+                </div>
+                <div class="mega-col">
+                  {p.col2.map((item) => (
+                    <a
+                      class="mega-item"
+                      href={item.href}
+                      data-open-view={item.openView}
+                    >
+                      <b>{item.title}</b>
+                      <span>{item.desc}</span>
+                    </a>
+                  ))}
+                </div>
+                <div class="mega-col mega-col-links">
+                  {p.col3.map((link) => (
+                    <a
+                      class="mega-link"
+                      href={link.href}
+                      data-open-view={link.openView}
+                    >
+                      {link.label}
+                    </a>
+                  ))}
+                </div>
+              </div>
+              <a
+                class="mega-foot"
+                href={p.footer.href}
+                data-open-view={p.footer.openView}
+              >
+                <span class="mega-foot-l">
+                  <b>{p.footer.tag}</b>
+                  <span>{p.footer.text}</span>
+                </span>
+                <span class="mega-foot-cta">
+                  {p.footer.cta}
+                  <span aria-hidden="true">→</span>
+                </span>
+              </a>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </div>
 </header>
+
+<script>
+  import "../header-menu";
+</script>

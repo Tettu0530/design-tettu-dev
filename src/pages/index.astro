@@ -1,6 +1,8 @@
 ---
+import { Image } from "astro:assets";
 import favicon from "../assets/favicon.svg?url";
 import GalleryToolbar from "../components/GalleryToolbar";
+import RgbAuraBackdrop from "../components/RgbAuraBackdrop";
 import SiteHeader from "../components/SiteHeader";
 import "../styles/liquid-glass.css";
 import "../styles/gallery.css";
@@ -31,22 +33,17 @@ const categories = [...new Set(works.map((w) => w.category))];
     <meta name="twitter:description" content={SITE.description} />
   </head>
   <body>
-    <div class="g-page-aura" aria-hidden="true"></div>
+    <RgbAuraBackdrop client:load />
     <a class="skip" href="#main">本文へ移動</a>
 
-    <SiteHeader client:load showTabs />
+    <SiteHeader client:load isHome />
 
     <main id="main" class="g-main">
       <div id="top"></div>
 
       <section class="g-gallery g-wrap" id="works" aria-labelledby="works-title">
         <div class="g-gallery-head">
-          <div>
-            <h1 class="g-page-title" id="works-title">作品ギャラリー</h1>
-            <p class="g-page-sub">
-              架空のプロダクトやブランドを題材に、UI とビジュアルを突き詰めるデザインアーカイブ。
-            </p>
-          </div>
+          <h1 class="g-page-title" id="works-title">作品ギャラリー</h1>
           <p class="g-sec-note" data-works-count aria-live="polite">{works.length} 件を表示中</p>
         </div>
 
@@ -55,7 +52,7 @@ const categories = [...new Set(works.map((w) => w.category))];
         <ul class="g-works" data-works-list>
           {
             works.map((w, idx) => {
-              const searchIndex = [w.name, w.slug, w.tagline, w.description, w.category, w.year, w.tone, ...w.tags]
+              const searchIndex = [w.name, w.slug, w.tagline, w.description, w.category, w.year, ...w.tags]
                 .join(" ")
                 .toLowerCase();
               return (
@@ -65,86 +62,34 @@ const categories = [...new Set(works.map((w) => w.category))];
                   data-name={w.name.toLowerCase()}
                   data-category={w.category}
                   data-year={w.year}
-                  data-tone={w.tone}
                   data-search={searchIndex}
                 >
-                  <a class="w-stage" href={`/${w.slug}/`} style={`--w-surface:${w.surface}`}>
+                  <article class="w-stage">
                     <div class="w-card">
-                      <div class="w-meta">
-                        <span>{w.category}</span>
-                        <span>{w.year}</span>
-                      </div>
                       <h2 class="w-name">{w.name}</h2>
-                      <p class="w-tagline">{w.tagline}</p>
                       <p class="w-desc">{w.description}</p>
-                      <span class="w-cta">
+                      <a class="w-cta" href={`/${w.slug}/`}>
                         <span>作品を開く</span>
                         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                           <path d="M3.5 8h9M9 4.5 12.5 8 9 11.5" />
                         </svg>
-                      </span>
+                      </a>
                     </div>
 
-                    <div class="w-preview" aria-hidden="true">
-                      <div class="wp-inner">
-                        <div class="wp-bar">
-                          <span class="wp-logo">
-                            <svg width="13" height="15" viewBox="9.5 4 31.5 37.5">
-                              <path d="M12 9V27A12 12 0 0 0 36 27V9" fill="none" stroke="#eceef2" stroke-width="5" stroke-linecap="round" />
-                              <circle cx="36" cy="9" r="5" fill={w.accent} />
-                            </svg>
-                            <span class="wp-wordmark">
-                              {w.slug === "unfino" ? (
-                                <>
-                                  <span class="wp-dim">Un</span>fino
-                                </>
-                              ) : (
-                                w.name
-                              )}
-                            </span>
-                          </span>
-                          <span>/{w.slug}/</span>
-                        </div>
-
-                        <div class="wp-hero">
-                          <b>{w.tagline}</b>
-                          <span class="wp-hero-btn">Book a demo</span>
-                        </div>
-
-                        <div class="wp-app">
-                          <div class="wp-q">
-                            <div class="wp-qi on">
-                              <b>Halden Supply</b>
-                              <span>41,267.50</span>
-                            </div>
-                            <div class="wp-qi">
-                              <b>Norwick Freight</b>
-                              <span>2,180.00</span>
-                            </div>
-                            <div class="wp-qi">
-                              <b>Lindmark AB</b>
-                              <span>96.12</span>
-                            </div>
-                          </div>
-                          <div class="wp-d">
-                            <div class="wp-flow-top">
-                              <span>Wire received, Nov 28</span>
-                              <span>$41,267.50</span>
-                            </div>
-                            <div class="wp-flow-parts">
-                              <span>18,400.00</span>
-                              <span>14,250.00</span>
-                              <span>8,642.50</span>
-                            </div>
-                            <div class="wp-foot">
-                              <span>JE-1862 · 2 sources</span>
-                              <span class="ok">Balanced</span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
+                    <div class="w-preview">
+                      <Image
+                        src={w.thumbnail}
+                        alt={`${w.name} のプレビュー`}
+                        widths={[720, 1440]}
+                        sizes="(max-width: 960px) 100vw, 720px"
+                        format="webp"
+                        quality={90}
+                        loading={idx === 0 ? "eager" : "lazy"}
+                        decoding="async"
+                        class="w-thumb"
+                      />
                     </div>
-                  </a>
+                  </article>
                 </li>
               );
             })
@@ -167,19 +112,19 @@ const categories = [...new Set(works.map((w) => w.category))];
           <article class="g-about-card">
             <h3>すべて架空のプロダクト</h3>
             <p>
-              掲載しているブランド・企業名・ロゴ・数値・引用はすべてデザイン制作のための架空データです。実在の企業やサービスとは関係ありません。
+              掲載されているブランドや企業名、ロゴ、数値、引用はすべて架空です。実在するものとは一切関係ないのでご注意ください。
             </p>
           </article>
           <article class="g-about-card">
             <h3>1 作品 1 ページで独立</h3>
             <p>
-              各作品はそれぞれの世界観に合わせたタイポグラフィ・配色・インタラクションで設計し、右下のドックからいつでもギャラリーへ戻れます。
+              各作品はそれぞれの世界観に合わせて作っています。右下に操作パネルがあるのでいつでも戻れます
             </p>
           </article>
           <article class="g-about-card">
             <h3>メインポートフォリオ</h3>
             <p>
-              開発プロジェクト、技術領域、経歴や連絡先はメインサイトにまとめています。
+              この作品集・作品を作ったのはTettu0530です。以下にポートフォリオを置いておきます
             </p>
             <a class="g-inline-link" href={SITE.mainUrl} rel="noopener noreferrer">
               <span>tettu.dev を開く</span>

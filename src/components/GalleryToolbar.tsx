@@ -1,22 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { GlassLayer } from "./liquid-glass/glass-layer";
+import { applyLiquidGlassTuning } from "../lib/liquid-glass-tuning";
+import { GlassLayer, type GlassOptics } from "./liquid-glass/glass-layer";
 import { GlassSelect } from "./liquid-glass/glass-select";
-import { GlassTabs } from "./liquid-glass/glass-tabs";
+
+applyLiquidGlassTuning();
+
+const SEARCH_OPTICS: GlassOptics = {
+  saturation: 1.5,
+  dispersion: 0.18,
+};
 
 export interface GalleryToolbarProps {
   categories: string[];
   totalWorks: number;
 }
 
-type Tone = "all" | "dark" | "light";
 type Sort = "newest" | "oldest" | "name";
-
-const TONE_OPTIONS = [
-  { value: "all" as const, label: "すべて" },
-  { value: "dark" as const, label: "ダーク" },
-  { value: "light" as const, label: "ライト" },
-];
 
 const SORT_OPTIONS = [
   { value: "newest", label: "新しい順" },
@@ -26,7 +26,6 @@ const SORT_OPTIONS = [
 
 export function GalleryToolbar({ categories, totalWorks }: GalleryToolbarProps) {
   const [query, setQuery] = useState("");
-  const [tone, setTone] = useState<Tone>("all");
   const [category, setCategory] = useState("all");
   const [sort, setSort] = useState<Sort>("newest");
   const [hydrated, setHydrated] = useState(false);
@@ -43,14 +42,13 @@ export function GalleryToolbar({ categories, totalWorks }: GalleryToolbarProps) 
 
   // Restore initial state from URL search params on mount.
   useEffect(() => {
+    applyLiquidGlassTuning();
     const params = new URLSearchParams(window.location.search);
     const q = params.get("q");
-    const t = params.get("tone");
     const c = params.get("cat");
     const s = params.get("sort");
 
     if (q) setQuery(q);
-    if (t === "dark" || t === "light") setTone(t);
     if (c && categories.includes(c)) setCategory(c);
     if (s === "oldest" || s === "name") setSort(s);
     setHydrated(true);
@@ -58,7 +56,6 @@ export function GalleryToolbar({ categories, totalWorks }: GalleryToolbarProps) 
 
   const resetAll = useCallback(() => {
     setQuery("");
-    setTone("all");
     setCategory("all");
     setSort("newest");
     searchRef.current?.focus({ preventScroll: true });
@@ -111,15 +108,13 @@ export function GalleryToolbar({ categories, totalWorks }: GalleryToolbarProps) 
     const matched: HTMLLIElement[] = [];
 
     for (const item of items) {
-      const itemTone = item.dataset.tone ?? "";
       const itemCat = item.dataset.category ?? "";
       const haystack = item.dataset.search ?? "";
 
-      const okTone = tone === "all" || itemTone === tone;
       const okCat = category === "all" || itemCat === category;
       const okQuery = tokens.length === 0 || tokens.every((tk) => haystack.includes(tk));
 
-      const show = okTone && okCat && okQuery;
+      const show = okCat && okQuery;
       item.hidden = !show;
       if (show) matched.push(item);
     }
@@ -142,7 +137,7 @@ export function GalleryToolbar({ categories, totalWorks }: GalleryToolbarProps) 
     }
 
     const total = items.length || totalWorks;
-    const isFiltered = tokens.length > 0 || tone !== "all" || category !== "all";
+    const isFiltered = tokens.length > 0 || category !== "all";
     if (countEl) {
       countEl.textContent = isFiltered ? `${matched.length} / ${total} 件を表示中` : `${total} 件を表示中`;
     }
@@ -152,13 +147,12 @@ export function GalleryToolbar({ categories, totalWorks }: GalleryToolbarProps) 
 
     const params = new URLSearchParams();
     if (query.trim()) params.set("q", query.trim());
-    if (tone !== "all") params.set("tone", tone);
     if (category !== "all") params.set("cat", category);
     if (sort !== "newest") params.set("sort", sort);
     const qs = params.toString();
     const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`;
     window.history.replaceState(null, "", nextUrl);
-  }, [hydrated, query, tone, category, sort, totalWorks]);
+  }, [hydrated, query, category, sort, totalWorks]);
 
   const hasQuery = query.length > 0;
 
@@ -168,7 +162,7 @@ export function GalleryToolbar({ categories, totalWorks }: GalleryToolbarProps) 
         className="g-search rounded-full border border-black/10 bg-white/60 text-neutral-900 shadow-sm backdrop-blur-md data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900"
         data-glass-host=""
       >
-        <GlassLayer material="clear" tint={0.62} swell={false} pull={false} />
+        <GlassLayer material="clear" tint={0.36} live swell={false} pull={false} optics={SEARCH_OPTICS} />
         <svg
           className="g-search-ic"
           width="16"
@@ -226,21 +220,16 @@ export function GalleryToolbar({ categories, totalWorks }: GalleryToolbarProps) 
       </label>
 
       <div className="g-filters">
-        <GlassTabs<Tone>
-          aria-label="トーンで絞り込み"
-          size="lg"
-          value={tone}
-          onValueChange={setTone}
-          options={TONE_OPTIONS}
-          className="g-tone-tabs"
-        />
-
         <GlassSelect
           label="カテゴリ"
           options={categoryOptions}
           value={category}
           onValueChange={(next) => setCategory(next ?? "all")}
           className="g-select-field g-select-cat"
+          live
+          tint={0.36}
+          cardTint={0.68}
+          saturation={1.5}
         />
 
         <GlassSelect
@@ -249,6 +238,10 @@ export function GalleryToolbar({ categories, totalWorks }: GalleryToolbarProps) 
           value={sort}
           onValueChange={(next) => setSort((next as Sort | null) ?? "newest")}
           className="g-select-field g-select-sort"
+          live
+          tint={0.36}
+          cardTint={0.68}
+          saturation={1.5}
         />
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { applyLiquidGlassTuning } from "../lib/liquid-glass-tuning";
 import { SITE, works } from "../works";
 import {
   GlassPopover,
@@ -5,12 +6,15 @@ import {
   GlassPopoverTrigger,
 } from "./liquid-glass/glass-popover";
 
+applyLiquidGlassTuning();
+
 export interface MetaDockProps {
   currentSlug?: string;
   tone?: "dark" | "light";
 }
 
 export function MetaDock({ currentSlug, tone = "dark" }: MetaDockProps) {
+  applyLiquidGlassTuning();
   const isDark = tone === "dark";
 
   return (

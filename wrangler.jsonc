@@ -1,10 +1,20 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "design-tettu-dev",
+  "account_id": "50cb5fb0fc6ff6261641b0e8c9008ad4",
   "compatibility_date": "2026-12-01",
+  "routes": [
+    {
+      "pattern": "design.tettu.dev",
+      "custom_domain": true
+    }
+  ],
   "assets": {
     "directory": "./dist",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"
+  },
+  "observability": {
+    "enabled": true
   }
 }

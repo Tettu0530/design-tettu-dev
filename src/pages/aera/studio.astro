@@ -1,0 +1,304 @@
+---
+import favicon from "../../assets/favicon.svg?url";
+import { FINISHES } from "../../works/aera/colors";
+---
+
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Aera 1 — 3D Hardware Studio</title>
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href={favicon} type="image/svg+xml" />
+    <style>
+      :root {
+        --bg: #fbfbfd;
+        --bg-radial: radial-gradient(circle at 50% 42%, #ffffff 0%, #f5f5f7 68%, #eceef2 100%);
+        --ink: #1d1d1f;
+        --muted: #6e6e73;
+        --panel: rgba(255, 255, 255, 0.78);
+        --border: rgba(29, 29, 31, 0.1);
+        --pill-active-bg: #1d1d1f;
+        --pill-active-ink: #ffffff;
+        --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Hiragino Sans", sans-serif;
+      }
+      html[data-studio-theme="dark"] {
+        --bg: #06070a;
+        --bg-radial: radial-gradient(circle at 50% 40%, #151922 0%, #090b10 56%, #050608 100%);
+        --ink: #f5f5f7;
+        --muted: #8e929c;
+        --panel: rgba(22, 24, 30, 0.72);
+        --border: rgba(255, 255, 255, 0.12);
+        --pill-active-bg: #f5f5f7;
+        --pill-active-ink: #0a0b0e;
+      }
+
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--font);
+        -webkit-font-smoothing: antialiased;
+        transition: background-color 0.35s ease, color 0.35s ease;
+      }
+
+      .stage {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        background: var(--bg-radial);
+      }
+
+      .canvas-host {
+        position: absolute;
+        inset: 0;
+      }
+
+      .topbar {
+        position: fixed;
+        top: 20px;
+        left: 24px;
+        right: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        pointer-events: none;
+        z-index: 10;
+      }
+      .brand {
+        pointer-events: auto;
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+      }
+      .brand h1 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+      }
+      .brand span {
+        font-size: 12px;
+        color: var(--muted);
+        letter-spacing: 0.02em;
+      }
+
+      .top-actions {
+        pointer-events: auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .dock {
+        position: fixed;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 10;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        padding: 10px 14px;
+        border-radius: 999px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        box-shadow: 0 12px 36px rgba(0, 0, 0, 0.08);
+        max-width: calc(100vw - 24px);
+      }
+
+      .group {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .sep {
+        width: 1px;
+        height: 22px;
+        background: var(--border);
+      }
+
+      button.pill {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font: inherit;
+        font-size: 12.5px;
+        font-weight: 600;
+        padding: 7px 12px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: background-color 0.16s ease, color 0.16s ease;
+        white-space: nowrap;
+      }
+      button.pill:hover {
+        color: var(--ink);
+      }
+      button.pill[aria-pressed="true"] {
+        background: var(--pill-active-bg);
+        color: var(--pill-active-ink);
+      }
+
+      .swatches {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 4px;
+      }
+      button.swatch {
+        appearance: none;
+        width: 24px;
+        height: 24px;
+        border-radius: 999px;
+        border: 1px solid rgba(0, 0, 0, 0.16);
+        cursor: pointer;
+        padding: 0;
+        position: relative;
+        transition: transform 0.15s ease;
+      }
+      button.swatch:hover {
+        transform: scale(1.08);
+      }
+      button.swatch[aria-pressed="true"]::after {
+        content: "";
+        position: absolute;
+        inset: -4px;
+        border-radius: 999px;
+        border: 1.8px solid var(--ink);
+      }
+
+      .finish-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+        min-width: 96px;
+        text-align: left;
+      }
+
+      .hint {
+        position: fixed;
+        bottom: 84px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 11.5px;
+        color: var(--muted);
+        opacity: 0.78;
+        pointer-events: none;
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <div class="canvas-host" data-aera-canvas></div>
+
+      <header class="topbar">
+        <div class="brand">
+          <h1>Aera 1</h1>
+          <span>71.5 × 149.6 × 5.6 mm · Grade-5 Titanium · WebGL 3D</span>
+        </div>
+        <div class="top-actions">
+          <button class="pill" type="button" data-spin aria-pressed="false">ターンテーブル</button>
+          <button class="pill" type="button" data-theme-toggle aria-pressed="false">Dark Studio</button>
+        </div>
+      </header>
+
+      <p class="hint">ドラッグで 360° 回転 · スクロールでズーム</p>
+
+      <nav class="dock" aria-label="3D モデル操作">
+        <div class="group" role="group" aria-label="カメラアングル">
+          <button class="pill" type="button" data-preset="hero" aria-pressed="true">Hero Pair</button>
+          <button class="pill" type="button" data-preset="back" aria-pressed="false">Back</button>
+          <button class="pill" type="button" data-preset="front" aria-pressed="false">Front</button>
+          <button class="pill" type="button" data-preset="side" aria-pressed="false">5.6mm Side</button>
+          <button class="pill" type="button" data-preset="camera" aria-pressed="false">Camera Macro</button>
+        </div>
+
+        <span class="sep" aria-hidden="true"></span>
+
+        <div class="swatches" role="group" aria-label="カラー選択">
+          {
+            FINISHES.map((f, idx) => (
+              <button
+                class="swatch"
+                type="button"
+                data-finish={f.id}
+                data-finish-name={f.nameEn}
+                aria-label={`${f.nameEn} (${f.nameJa})`}
+                aria-pressed={idx === 0 ? "true" : "false"}
+                style={`background: ${f.swatch};`}
+                title={`${f.nameEn} — ${f.nameJa}`}
+              />
+            ))
+          }
+          <span class="finish-label" data-finish-label>{FINISHES[0].nameEn}</span>
+        </div>
+      </nav>
+    </main>
+
+    <script>
+      import type { FinishId } from "../../works/aera/colors";
+      import { mountAeraStudioViewer, type CameraPreset } from "../../works/aera/studio-viewer";
+
+      const host = document.querySelector<HTMLElement>("[data-aera-canvas]");
+      if (host) {
+        const viewer = mountAeraStudioViewer(host, {
+          initialFinish: "raw-titanium",
+          initialPreset: "hero",
+          initialTheme: "light",
+        });
+
+        const presetBtns = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-preset]"));
+        for (const btn of presetBtns) {
+          btn.addEventListener("click", () => {
+            const preset = btn.dataset.preset as CameraPreset;
+            viewer.setPreset(preset);
+            for (const b of presetBtns) b.setAttribute("aria-pressed", String(b === btn));
+          });
+        }
+
+        const finishBtns = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-finish]"));
+        const finishLabel = document.querySelector<HTMLElement>("[data-finish-label]");
+        for (const btn of finishBtns) {
+          btn.addEventListener("click", () => {
+            const id = btn.dataset.finish as FinishId;
+            viewer.setFinish(id);
+            for (const b of finishBtns) b.setAttribute("aria-pressed", String(b === btn));
+            if (finishLabel) finishLabel.textContent = btn.dataset.finishName ?? id;
+          });
+        }
+
+        const themeBtn = document.querySelector<HTMLButtonElement>("[data-theme-toggle]");
+        let dark = false;
+        themeBtn?.addEventListener("click", () => {
+          dark = !dark;
+          document.documentElement.dataset.studioTheme = dark ? "dark" : "light";
+          themeBtn.setAttribute("aria-pressed", String(dark));
+          themeBtn.textContent = dark ? "Light Studio" : "Dark Studio";
+          viewer.setTheme(dark ? "dark" : "light");
+        });
+
+        const spinBtn = document.querySelector<HTMLButtonElement>("[data-spin]");
+        let spinning = false;
+        spinBtn?.addEventListener("click", () => {
+          spinning = !spinning;
+          spinBtn.setAttribute("aria-pressed", String(spinning));
+          viewer.setAutoSpin(spinning);
+        });
+
+        window.addEventListener("pagehide", () => viewer.dispose());
+      }
+    </script>
+  </body>
+</html>

@@ -191,12 +191,22 @@ type Page = {
 const newPage = (): Page => ({ canvas: document.createElement('canvas'), ctx: null, key: '', at: 0, stale: true, fill: '', size: '', left: 0, top: 0, sx: 0, sy: 0, pinned: [], rigid: false })
 
 /** The shared physics and shape of one popup: the anchor's canvas and the surface's both draw it. */
-function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: GlassPopupFrom) {
+function createMorph(
+  matchWidth: boolean,
+  opening: GlassPopupOpening,
+  from: GlassPopupFrom,
+  liveBackdrop = false,
+  tintOverride?: number,
+  cardTintOverride?: number,
+  saturation?: number,
+) {
   const morphs = opening === 'morph'
   /** `opening: 'grow'`: one shape, the control's outline growing into the surface's, on `open` alone. */
   const grows = opening === 'grow'
   /** Which way a morphing surface comes into place: 1 from above (the control is thrown down), -1 from below. */
   const way = from === 'bottom' ? -1 : 1
+  const baseCover = tintOverride ?? TINT
+  const baseCardCover = cardTintOverride ?? CARD.tint
   let engine: GlassEngine | null = null
   let host: HTMLElement | null = null
   let content: HTMLElement | null = null
@@ -282,9 +292,9 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
   let surface: Rgb = [1, 1, 1]
   let tint: Rgb = [1, 1, 1]
   /** How much of the tint covers the control: Button's, or all of it on a control painted in its own colour. */
-  let cover = TINT
+  let cover = baseCover
   /** And how much covers the surface: the card's, or nearly all of it under a painted control, so the list keeps its colour. */
-  let cardCover = CARD.tint
+  let cardCover = baseCardCover
   let panelRadius = 24
 
   const isOpen = () => !!content && content.hasAttribute('data-open') && !content.hasAttribute('data-ending-style')
@@ -790,7 +800,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       shadowSoftness: 34 * lerp(0.6, 1, s.t),
       shadowOffset: 22 * lerp(0.5, 1, s.t),
       strength: 1 - card,
-      tune: { bendCurve: lerp(1.6, CARD.bendCurve, card), bendDepth: lerp(1, CARD.bendDepth, card), fresnel: 1 - card },
+      tune: { bendCurve: lerp(1.6, CARD.bendCurve, card), bendDepth: lerp(1, CARD.bendDepth, card), fresnel: 1 - card, saturation },
       color: tint,
       border: card > 0 ? [1, 1, 1] : undefined,
       borderAlpha: card > 0 ? card * (tint[0] > 0.5 ? LINE.alpha : LINE.darkAlpha) : undefined,
@@ -816,6 +826,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
           // picture it has is still right. Not when something in it moves by itself, or is pinned to
           // the viewport (a sticky header) and touches the glass, now or when it was painted.
           const rides =
+            !liveBackdrop &&
             page.rigid &&
             page.size === `${target.width}:${target.height}` &&
             Math.abs(box.L - page.left + scrollX - page.sx) < 0.05 &&
@@ -880,6 +891,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
   /** What a rim mirrors of the page around its canvas (`height`: the control's own). */
   const mirrorOf = (box: Box, height: number): NonNullable<GlassLens['reflection']> => ({
     height,
+    live: liveBackdrop,
     paint: (around, reach) => {
       drawAround(around, document.body, { left: box.L, top: box.T, width: box.W, height: box.H }, reach, {
         skip: (el) => el === host || el === content || el.hasAttribute('data-glass-skip'),
@@ -911,8 +923,8 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     surface = [s[0], s[1], s[2]]
     let light = 0.2126 * s[0] + 0.7152 * s[1] + 0.0722 * s[2] > 0.5
     tint = light ? [1, 1, 1] : [0, 0, 0]
-    cover = TINT
-    cardCover = CARD.tint
+    cover = baseCover
+    cardCover = baseCardCover
     if ('glassFill' in host.dataset) {
       // A control painted in its own CSS background (`data-glass-fill`, as a tinted
       // GlassButtonGroup is): the glass takes that colour whole, and the surface follows it.
@@ -1317,7 +1329,29 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       if (panelView) panelView.repaint = true
       e.wake()
     }
+    const onBackdrop = (ev: Event) => {
+      if (!liveBackdrop) return
+      const initial = (ev as CustomEvent<{ initial?: boolean }>).detail?.initial === true
+      if (initial) {
+        page.stale = true
+        if (panelPage) panelPage.stale = true
+        dirty()
+        return
+      }
+      if (moving) return
+      let woke = false
+      if (triggerView?.visible) {
+        triggerView.repaint = true
+        woke = true
+      }
+      if (panelView?.visible) {
+        panelView.repaint = true
+        woke = true
+      }
+      if (woke) e.wake()
+    }
     addEventListener('scroll', onScroll, { passive: true, capture: true })
+    if (liveBackdrop) addEventListener('glass-backdrop-change', onBackdrop)
     e.add(view)
     return () => {
       el.removeEventListener('pointerdown', onGate, { capture: true })
@@ -1338,6 +1372,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       io.disconnect()
       ro.disconnect()
       removeEventListener('scroll', onScroll, { capture: true })
+      if (liveBackdrop) removeEventListener('glass-backdrop-change', onBackdrop)
       delete el.dataset.glassReady
       delete el.dataset.glassTone
       triggerView = null
@@ -1597,6 +1632,22 @@ export function GlassPopupText({ children, delay = 0, className }: { children: s
 export const spellLabel = (children: ReactNode) => Children.map(children, (child) => (typeof child === 'string' && child.trim() ? <GlassPopupText>{child}</GlassPopupText> : child))
 
 /** One gooey popup: hand the result to its GlassPopupAnchor and GlassPopupSurface. `matchWidth` keeps the surface as wide as the anchor; `opening` picks the motion (see GlassPopupOpening) and `from` the way a morphing surface comes in (see GlassPopupFrom). */
-export function useGlassPopup({ matchWidth = false, opening = 'stretch', from = 'top' }: { matchWidth?: boolean; opening?: GlassPopupOpening; from?: GlassPopupFrom } = {}): GlassPopup {
-  return useMemo(() => createMorph(matchWidth, opening, from), [matchWidth, opening, from])
+export function useGlassPopup({
+  matchWidth = false,
+  opening = 'stretch',
+  from = 'top',
+  live = false,
+  tint,
+  cardTint,
+  saturation,
+}: {
+  matchWidth?: boolean
+  opening?: GlassPopupOpening
+  from?: GlassPopupFrom
+  live?: boolean
+  tint?: number
+  cardTint?: number
+  saturation?: number
+} = {}): GlassPopup {
+  return useMemo(() => createMorph(matchWidth, opening, from, live, tint, cardTint, saturation), [matchWidth, opening, from, live, tint, cardTint, saturation])
 }

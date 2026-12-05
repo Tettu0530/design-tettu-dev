@@ -1,12 +1,20 @@
 /** Product screen behaviour: views, filters, flow inspection, evidence preview, approvals, undo, activity Q&A and keyboard shortcuts. */
 import { CASES, type AccountId, type Case } from "./cases";
 import {
+  animateRollValues,
+  bindEvidenceThread,
+  bindPointerSurface,
+  captureRollValues,
+  prefersReducedMotion,
+} from "./detent";
+import {
   findCase,
   initialState,
   matchedCases,
   openExceptions,
   renderApp,
   type AppState,
+  type MotionCue,
   type ReconFilter,
   type ViewId,
 } from "./render";
@@ -16,10 +24,27 @@ const statusEl = document.getElementById("status");
 
 if (app) {
   let state: AppState = initialState();
+  let thinkTimer: number | null = null;
+  let thinkStepTimer: number | null = null;
+
+  bindPointerSurface(app);
+  bindEvidenceThread(app);
 
   const announce = (msg: string): void => {
     if (statusEl) statusEl.textContent = msg;
   };
+
+  function clearThinking(): void {
+    if (thinkTimer !== null) {
+      window.clearTimeout(thinkTimer);
+      thinkTimer = null;
+    }
+    if (thinkStepTimer !== null) {
+      window.clearTimeout(thinkStepTimer);
+      thinkStepTimer = null;
+    }
+    state.thinking = null;
+  }
 
   function syncSelection(): void {
     const open = openExceptions(state);
@@ -29,8 +54,12 @@ if (app) {
     state.selectedId = open[0]?.id ?? matched[0]?.id ?? null;
   }
 
-  function render(focusSelector?: string): void {
+  function render(focusSelector?: string, cue: MotionCue | null = null): void {
+    const prevRoll = captureRollValues(app!);
+    state.motionCue = cue;
     app!.innerHTML = renderApp(state);
+    state.motionCue = null;
+    animateRollValues(app!, prevRoll);
     if (focusSelector) {
       app!.querySelector<HTMLElement>(focusSelector)?.focus({ preventScroll: true });
     }
@@ -39,6 +68,7 @@ if (app) {
   function selectCase(id: string, focus = false): void {
     const c = findCase(id);
     if (!c) return;
+    clearThinking();
     state.selectedId = c.id;
     state.selectedPart = null;
     state.openDoc = null;
@@ -58,17 +88,22 @@ if (app) {
     const i = list.findIndex((c) => c.id === state.selectedId);
     const next = list[(i + dir + list.length) % list.length];
     if (!next) return;
+    clearThinking();
     state.selectedId = next.id;
     state.selectedPart = null;
     state.openDoc = null;
     state.toast = null;
-    render(focusNav ? `[data-nav="${dir === 1 ? "next" : "prev"}"]` : `[data-case="${next.id}"]`);
+    render(focusNav ? `[data-nav="${dir === 1 ? "next" : "prev"}"]` : `[data-case="${next.id}"]`, {
+      kind: dir === 1 ? "step-next" : "step-prev",
+      targetId: next.id,
+    });
     announce(`Showing ${next.who}: ${next.why}`);
   }
 
   function approveCase(id: string): void {
     const c = findCase(id);
     if (!c || c.autoMatched || state.resolved.includes(c.id)) return;
+    clearThinking();
     state.resolved = [...state.resolved, c.id];
     state.selectedPart = null;
     state.openDoc = null;
@@ -78,9 +113,12 @@ if (app) {
     if (state.view === "review") {
       const next = openExceptions(state)[0];
       state.selectedId = next ? next.id : null;
-      render(next ? `[data-case="${next.id}"]` : "[data-reset], [data-view='review']");
+      render(next ? `[data-case="${next.id}"]` : "[data-reset], [data-view='review']", {
+        kind: "approve",
+        targetId: c.id,
+      });
     } else {
-      render();
+      render(undefined, { kind: "approve", targetId: c.id });
     }
     const left = CASES.length - state.resolved.length;
     announce(`${toastMsg}. ${left ? `${left} left.` : "The queue is clear."}`);
@@ -88,12 +126,13 @@ if (app) {
 
   function undoApprove(id: string): void {
     if (!state.resolved.includes(id)) return;
+    clearThinking();
     state.resolved = state.resolved.filter((x) => x !== id);
     state.selectedId = id;
     state.selectedPart = null;
     state.openDoc = null;
     state.toast = null;
-    render(`[data-case="${id}"]`);
+    render(`[data-case="${id}"]`, { kind: "step-prev", targetId: id });
     const c = findCase(id);
     if (c) announce(`Restored ${c.who} to Review.`);
   }
@@ -120,22 +159,64 @@ if (app) {
   function submitQuestion(prompt: string): void {
     const trimmed = prompt.trim();
     const c = findCase(state.selectedId);
-    if (!trimmed || !c) return;
+    if (!trimmed || !c || state.thinking) return;
     const reply = answerQuestion(c, trimmed);
     const prev = state.notes[c.id] ?? [];
+
+    if (prefersReducedMotion()) {
+      state.notes = {
+        ...state.notes,
+        [c.id]: [
+          ...prev,
+          { text: trimmed, time: "Just now", from: "you" },
+          { text: reply, time: "Just now", from: "unfino" },
+        ],
+      };
+      render(".ask-form input");
+      announce(`Unfino replied on ${c.ref}.`);
+      return;
+    }
+
+    const firstDoc = Object.keys(c.docs)[0] ?? "source ledger";
     state.notes = {
       ...state.notes,
-      [c.id]: [
-        ...prev,
-        { text: trimmed, time: "Just now", from: "you" },
-        { text: reply, time: "Just now", from: "unfino" },
-      ],
+      [c.id]: [...prev, { text: trimmed, time: "Just now", from: "you" }],
     };
-    render(".ask-form input");
-    announce(`Unfino replied on ${c.ref}.`);
+    state.thinking = {
+      caseId: c.id,
+      lead: "Checking",
+      detail: `${firstDoc} & ${c.ref}`,
+      elapsed: "0.2s",
+    };
+    render();
+
+    thinkStepTimer = window.setTimeout(() => {
+      thinkStepTimer = null;
+      if (state.thinking?.caseId !== c.id) return;
+      state.thinking = {
+        caseId: c.id,
+        lead: "Verifying",
+        detail: c.entryId ? `ledger balance for ${c.entryId}` : `${c.accountLabel} policy`,
+        elapsed: "0.4s",
+      };
+      render();
+    }, 240);
+
+    thinkTimer = window.setTimeout(() => {
+      thinkTimer = null;
+      state.thinking = null;
+      const cur = state.notes[c.id] ?? [];
+      state.notes = {
+        ...state.notes,
+        [c.id]: [...cur, { text: reply, time: "Just now", from: "unfino" }],
+      };
+      render(".ask-form input", { kind: "reply", targetId: c.id });
+      announce(`Unfino replied on ${c.ref}.`);
+    }, 520);
   }
 
   function resetDemo(): void {
+    clearThinking();
     state = initialState();
     render('[aria-current="true"]');
     announce("Demo reset.");
@@ -146,6 +227,7 @@ if (app) {
 
     const viewBtn = target.closest<HTMLElement>("[data-view]");
     if (viewBtn) {
+      clearThinking();
       const v = viewBtn.dataset.view as ViewId;
       state.view = v;
       if (v === "review") state.accountFilter = "all";
@@ -175,6 +257,18 @@ if (app) {
       state.view = "review";
       state.accountFilter = "all";
       selectCase(id, true);
+      return;
+    }
+
+    const jumpEvBtn = target.closest<HTMLElement>("[data-jump-ev]");
+    if (jumpEvBtn) {
+      const key = jumpEvBtn.dataset.jumpEv ?? "";
+      state.view = "evidence";
+      state.accountFilter = "all";
+      state.selectedEvidenceKey = key;
+      state.toast = null;
+      render(`[data-ev-item="${key}"]`);
+      announce("Opened source document in Evidence.");
       return;
     }
 
@@ -265,8 +359,9 @@ if (app) {
     const taskBtn = target.closest<HTMLElement>("[data-task]");
     if (taskBtn) {
       const id = taskBtn.dataset.task ?? "";
-      state.checkedTasks = { ...state.checkedTasks, [id]: !state.checkedTasks[id] };
-      render(`[data-task="${id}"]`);
+      const nextDone = !state.checkedTasks[id];
+      state.checkedTasks = { ...state.checkedTasks, [id]: nextDone };
+      render(`[data-task="${id}"]`, nextDone ? { kind: "check", targetId: id } : null);
       return;
     }
 
@@ -312,5 +407,17 @@ if (app) {
       e.preventDefault();
       undoApprove(state.toast.undoId);
     }
+  });
+
+  window.addEventListener("unfino:view", (e) => {
+    const view = (e as CustomEvent<ViewId>).detail;
+    if (!view) return;
+    clearThinking();
+    state.view = view;
+    if (view === "review") state.accountFilter = "all";
+    state.toast = null;
+    syncSelection();
+    render();
+    announce(`Switched to ${view}.`);
   });
 }

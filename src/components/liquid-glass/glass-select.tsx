@@ -27,10 +27,28 @@ export type GlassSelectProps = {
   disabled?: boolean
   name?: string
   className?: string
+  live?: boolean
+  tint?: number
+  cardTint?: number
+  saturation?: number
 }
 
-export function GlassSelect({ label, options, value, defaultValue, onValueChange, placeholder, disabled, name, className = '' }: GlassSelectProps) {
-  const popup = useGlassPopup({ matchWidth: true })
+export function GlassSelect({
+  label,
+  options,
+  value,
+  defaultValue,
+  onValueChange,
+  placeholder,
+  disabled,
+  name,
+  className = '',
+  live,
+  tint,
+  cardTint,
+  saturation,
+}: GlassSelectProps) {
+  const popup = useGlassPopup({ matchWidth: true, live, tint, cardTint, saturation })
   const controlled = value !== undefined ? { value } : {}
   const initial = defaultValue !== undefined ? { defaultValue } : {}
 

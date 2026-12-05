@@ -24,6 +24,8 @@ const PATHS = {
   send: '<path d="M8 12.5V3.5M4.5 7 8 3.5 11.5 7"/>',
   arrowRight: '<path d="M3.5 8h9M9 4.5 12.5 8 9 11.5"/>',
   flag: '<path d="M4 2.5v11M4 3.5h8l-1.5 2.5L12 8.5H4"/>',
+  shield: '<path d="M8 2.2 13 4.2v3.6c0 3.1-2.1 5.1-5 6-2.9-.9-5-2.9-5-6V4.2L8 2.2z"/><path d="m5.8 8.1 1.5 1.5 3-3.2"/>',
+  spark: '<path d="M8 2.5 9.2 6.8 13.5 8 9.2 9.2 8 13.5 6.8 9.2 2.5 8 6.8 6.8z"/>',
 } as const;
 
 export type IconName = keyof typeof PATHS;

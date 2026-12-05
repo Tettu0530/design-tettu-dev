@@ -2,21 +2,25 @@
 const plans = [
   {
     name: "Starter",
-    audience: "One entity, 30 days",
-    price: "Free pilot",
+    audience: "One entity, 30-day pilot",
+    price: "$9,999",
+    unit: "/ mo",
     features: ["Bank and card reconciliation", "Match explanations", "Email support"],
   },
   {
     name: "Growth",
     audience: "For teams closing every month",
-    price: "Per entity",
+    price: "$99,999",
+    unit: "/ mo",
     featured: true,
     features: ["Everything in Starter", "Close checklist and approvals", "Evidence vault", "Multiple entities"],
   },
   {
     name: "Enterprise",
     audience: "For groups and regulated teams",
-    price: "Custom",
+    price: "$9.9 × 10",
+    exp: "99",
+    unit: "/ mo",
     features: ["Everything in Growth", "Single sign-on and role mapping", "Audit log export", "Dedicated support"],
   },
 ];
@@ -35,7 +39,10 @@ const plans = [
               <h3 class="h3">{p.name}</h3>
               <p class="for">{p.audience}</p>
             </div>
-            <p class="price">{p.price}</p>
+            <p class="price">
+              <span class="price-val">{p.price}{p.exp && <sup>{p.exp}</sup>}</span>
+              <span class="price-unit">{p.unit}</span>
+            </p>
             <ul>
               {p.features.map((f) => <li>{f}</li>)}
             </ul>
