@@ -356,14 +356,70 @@ export function mountLiquidWordmark(container: HTMLElement): LiquidWordmarkContr
   let visible = true;
   let rafId = 0;
   let cleanupBackend: (() => void) | null = null;
+  let drawFrame: ((now: number) => void) | null = null;
+
+  let cssW = Math.max(1, container.clientWidth);
+  let cssH = Math.max(1, container.clientHeight);
+
+  const stopLoop = () => {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  };
+
+  const tick = (now: number) => {
+    rafId = 0;
+    if (disposed || !visible || document.hidden || !drawFrame) return;
+    drawFrame(now);
+    if (!reducedMotion) {
+      rafId = requestAnimationFrame(tick);
+    }
+  };
+
+  const syncLoop = () => {
+    if (disposed || !drawFrame) return;
+    if (!visible || document.hidden) {
+      stopLoop();
+      return;
+    }
+    if (reducedMotion) {
+      drawFrame(performance.now());
+      return;
+    }
+    if (!rafId) {
+      rafId = requestAnimationFrame(tick);
+    }
+  };
+
+  const ro = new ResizeObserver((entries) => {
+    const cr = entries[0]?.contentRect;
+    if (cr) {
+      cssW = Math.max(1, cr.width);
+      cssH = Math.max(1, cr.height);
+    } else {
+      cssW = Math.max(1, container.clientWidth);
+      cssH = Math.max(1, container.clientHeight);
+    }
+    if (visible && !document.hidden && drawFrame && reducedMotion) {
+      drawFrame(performance.now());
+    }
+  });
+  ro.observe(container);
 
   const io = new IntersectionObserver(
     (entries) => {
       visible = entries[0]?.isIntersecting ?? true;
+      syncLoop();
     },
-    { rootMargin: "220px 0px" },
+    { rootMargin: "40px 0px" },
   );
   io.observe(container);
+
+  const onVisibilityChange = () => {
+    syncLoop();
+  };
+  document.addEventListener("visibilitychange", onVisibilityChange);
 
   let activeCanvas = canvas;
 
@@ -448,14 +504,10 @@ export function mountLiquidWordmark(container: HTMLElement): LiquidWordmarkContr
     gl.clearColor(0, 0, 0, 0);
 
     const startTime = performance.now();
-    const render = (now: number) => {
-      if (disposed) return;
-      if (!reducedMotion) rafId = requestAnimationFrame(render);
-      if (!visible) return;
-
+    drawFrame = (now: number) => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = Math.max(1, Math.floor(activeCanvas.clientWidth * dpr));
-      const h = Math.max(1, Math.floor(activeCanvas.clientHeight * dpr));
+      const w = Math.max(1, Math.floor(cssW * dpr));
+      const h = Math.max(1, Math.floor(cssH * dpr));
       if (activeCanvas.width !== w || activeCanvas.height !== h) {
         activeCanvas.width = w;
         activeCanvas.height = h;
@@ -476,7 +528,10 @@ export function mountLiquidWordmark(container: HTMLElement): LiquidWordmarkContr
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     };
 
-    render(performance.now());
+    if (visible && !document.hidden) {
+      drawFrame(performance.now());
+      syncLoop();
+    }
   };
 
   const startWebGPU = async (): Promise<boolean> => {
@@ -597,14 +652,10 @@ export function mountLiquidWordmark(container: HTMLElement): LiquidWordmarkContr
       });
 
       const startTime = performance.now();
-      const render = (now: number) => {
-        if (disposed) return;
-        if (!reducedMotion) rafId = requestAnimationFrame(render);
-        if (!visible) return;
-
+      drawFrame = (now: number) => {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const w = Math.max(1, Math.floor(canvas.clientWidth * dpr));
-        const h = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+        const w = Math.max(1, Math.floor(cssW * dpr));
+        const h = Math.max(1, Math.floor(cssH * dpr));
         if (canvas.width !== w || canvas.height !== h) {
           canvas.width = w;
           canvas.height = h;
@@ -639,7 +690,10 @@ export function mountLiquidWordmark(container: HTMLElement): LiquidWordmarkContr
         device.destroy();
       };
 
-      render(performance.now());
+      if (visible && !document.hidden) {
+        drawFrame(performance.now());
+        syncLoop();
+      }
       return true;
     } catch {
       return false;
@@ -653,8 +707,10 @@ export function mountLiquidWordmark(container: HTMLElement): LiquidWordmarkContr
   return {
     dispose: () => {
       disposed = true;
-      cancelAnimationFrame(rafId);
+      stopLoop();
+      ro.disconnect();
       io.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       cleanupBackend?.();
       activeCanvas.remove();
     },

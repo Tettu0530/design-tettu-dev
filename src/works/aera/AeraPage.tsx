@@ -18,11 +18,10 @@ import {
   type OrbitLightStageController,
   type ScrollStageController,
 } from "./scroll-stage";
-import {
-  mountCloserLookStage,
-  type CloserLookFeatureId,
-  type CloserLookStageController,
-  type SnapViewId,
+import type {
+  CloserLookFeatureId,
+  CloserLookStageController,
+  SnapViewId,
 } from "./closer-look-stage";
 
 export interface AeraImages {
@@ -76,6 +75,8 @@ export default function AeraPage({ images }: { images: AeraImages }) {
   const liquidWordmarkRef = useRef<LiquidWordmarkController | null>(null);
   const hlCameraStageRef = useRef<OrbitLightStageController | null>(null);
   const closerLookStageRef = useRef<CloserLookStageController | null>(null);
+  const hlScrollRafRef = useRef(0);
+  const reducedMotionRef = useRef(false);
 
   const t = COPY[lang];
   const currentFinishSpec = FINISH_MAP[finish];
@@ -91,10 +92,20 @@ export default function AeraPage({ images }: { images: AeraImages }) {
   finishRef.current = finish;
   activeFeatureRef.current = activeFeature;
 
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    reducedMotionRef.current = mq.matches;
+    const onChange = () => {
+      reducedMotionRef.current = mq.matches;
+    };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
   const updateHeroWordmark = useCallback((scrollProgress: number, reveal: number) => {
     const el = heroWordmarkRef.current;
     if (!el) return;
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reducedMotion = reducedMotionRef.current;
     const scrollOp = reducedMotion ? 1 : Math.max(0.18, 1 - scrollProgress * 0.95);
     el.style.opacity = String(reveal * scrollOp);
     if (!reducedMotion) {
@@ -107,6 +118,7 @@ export default function AeraPage({ images }: { images: AeraImages }) {
   // Viewport-aware lazy WebGL lifecycle (keeps ≤1–2 WebGL contexts active at once)
   useEffect(() => {
     const observers: IntersectionObserver[] = [];
+    let closerLookGen = 0;
 
     const bindLazyStage = (
       el: HTMLElement | null,
@@ -174,18 +186,22 @@ export default function AeraPage({ images }: { images: AeraImages }) {
     bindLazyStage(
       closerLookCanvasRef.current,
       () => {
-        if (!closerLookCanvasRef.current || closerLookStageRef.current) return;
-        const ctrl = mountCloserLookStage(closerLookCanvasRef.current, {
-          initialFinish: finishRef.current,
-          onSnapViewChange: (view) => setActiveSnapView(view),
-          onUserDrag: () => setActiveFeature(null),
+        const gen = ++closerLookGen;
+        void import("./closer-look-stage").then(({ mountCloserLookStage }) => {
+          if (gen !== closerLookGen || !closerLookCanvasRef.current || closerLookStageRef.current) return;
+          const ctrl = mountCloserLookStage(closerLookCanvasRef.current, {
+            initialFinish: finishRef.current,
+            onSnapViewChange: (view) => setActiveSnapView(view),
+            onUserDrag: () => setActiveFeature(null),
+          });
+          if (activeFeatureRef.current) {
+            ctrl.setActiveFeature(activeFeatureRef.current);
+          }
+          closerLookStageRef.current = ctrl;
         });
-        if (activeFeatureRef.current) {
-          ctrl.setActiveFeature(activeFeatureRef.current);
-        }
-        closerLookStageRef.current = ctrl;
       },
       () => {
+        closerLookGen++;
         closerLookStageRef.current?.dispose();
         closerLookStageRef.current = null;
       },
@@ -193,6 +209,7 @@ export default function AeraPage({ images }: { images: AeraImages }) {
     );
 
     return () => {
+      closerLookGen++;
       observers.forEach((o) => o.disconnect());
       heroStageRef.current?.dispose();
       liquidWordmarkRef.current?.dispose();
@@ -379,20 +396,30 @@ export default function AeraPage({ images }: { images: AeraImages }) {
   }, []);
 
   const onHighlightsScroll = useCallback(() => {
-    const track = highlightsTrackRef.current;
-    if (!track) return;
-    const cards = Array.from(track.querySelectorAll<HTMLElement>(".aera-hl-card"));
-    const center = track.scrollLeft + track.clientWidth * 0.35;
-    let best = 0;
-    let bestDist = Infinity;
-    cards.forEach((card, i) => {
-      const dist = Math.abs(card.offsetLeft - center);
-      if (dist < bestDist) {
-        bestDist = dist;
-        best = i;
+    if (hlScrollRafRef.current) return;
+    hlScrollRafRef.current = requestAnimationFrame(() => {
+      hlScrollRafRef.current = 0;
+      const track = highlightsTrackRef.current;
+      if (!track) return;
+      const cards = track.querySelectorAll<HTMLElement>(".aera-hl-card");
+      const center = track.scrollLeft + track.clientWidth * 0.35;
+      let best = 0;
+      let bestDist = Infinity;
+      for (let i = 0; i < cards.length; i++) {
+        const dist = Math.abs(cards[i].offsetLeft - center);
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = i;
+        }
       }
+      setActiveHighlight((prev) => (prev === best ? prev : best));
     });
-    setActiveHighlight((prev) => (prev === best ? prev : best));
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (hlScrollRafRef.current) cancelAnimationFrame(hlScrollRafRef.current);
+    };
   }, []);
 
   const nudgeControls = useCallback((dir: -1 | 1) => {
@@ -417,9 +444,7 @@ export default function AeraPage({ images }: { images: AeraImages }) {
   }, []);
 
   useEffect(() => {
-    if (!hlPlaying || !hlInView) return;
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reducedMotion) return;
+    if (!hlPlaying || !hlInView || reducedMotionRef.current) return;
     const total = t.highlights.items.length;
     const timer = window.setTimeout(() => {
       scrollHighlightTo((activeHighlight + 1) % total);

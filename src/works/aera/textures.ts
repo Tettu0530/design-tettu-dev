@@ -228,12 +228,11 @@ export function createBeadBlastedTitaniumMaps(size = 512, repeat = 24): BeadBlas
 
       const dx = (hL - hR) * strength;
       const dy = (hD - hU) * strength;
-      const dz = 1.0;
-      const invLen = 1 / Math.hypot(dx, dy, dz);
+      const invLen = 1 / Math.sqrt(dx * dx + dy * dy + 1);
 
-      normImg.data[p] = Math.round((dx * invLen * 0.5 + 0.5) * 255);
-      normImg.data[p + 1] = Math.round((dy * invLen * 0.5 + 0.5) * 255);
-      normImg.data[p + 2] = Math.round((dz * invLen * 0.5 + 0.5) * 255);
+      normImg.data[p] = ((dx * invLen * 0.5 + 0.5) * 255 + 0.5) | 0;
+      normImg.data[p + 1] = ((dy * invLen * 0.5 + 0.5) * 255 + 0.5) | 0;
+      normImg.data[p + 2] = ((invLen * 0.5 + 0.5) * 255 + 0.5) | 0;
       normImg.data[p + 3] = 255;
 
       const hVal = height[idx];
@@ -286,10 +285,12 @@ export function getWallpaperTexture(finishId: FinishId): THREE.CanvasTexture {
   const wp = spec.wallpaper;
   const w = 1024;
   const h = 2144;
+  const scale = 0.75;
   const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
+  canvas.width = Math.round(w * scale);
+  canvas.height = Math.round(h * scale);
   const ctx = canvas.getContext("2d")!;
+  ctx.scale(scale, scale);
 
   // 1. Base luminous studio backdrop gradient
   const bg = ctx.createLinearGradient(w * 0.1, 0, w * 0.9, h);
@@ -479,7 +480,7 @@ export function createContactShadowTexture(size = 512): THREE.CanvasTexture {
  * Multiplied with each finish's albedo to create authentic velvety tonal modeling,
  * micro-frost diffusion, and delicate frosted edge light-piping along the outer perimeter.
  */
-export function createRearGlassShadeTexture(w = 512, h = 1024): THREE.CanvasTexture {
+export function createRearGlassShadeTexture(w = 256, h = 512): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;

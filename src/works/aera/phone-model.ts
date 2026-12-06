@@ -557,18 +557,18 @@ function createWrappedAntennaBandGeometry(
  * - subtle machined titanium cutout rim lip around the opening
  * - true full-pill (maximum borderRadius) 8-segment beveled matte titanium button
  */
-function createSideButtonAssembly(
+interface SideButtonGeometries {
+  rimGeo: THREE.ExtrudeGeometry;
+  slotGeo: THREE.ExtrudeGeometry;
+  btnGeo: THREE.ExtrudeGeometry;
+}
+
+function createSideButtonGeometries(
   length: number,
   thickness: number,
   protrusion: number,
-  buttonMat: THREE.Material,
-  slotMat: THREE.Material,
-  rimMat: THREE.Material,
   track: <T extends { dispose: () => void }>(item: T) => T,
-): THREE.Group {
-  const group = new THREE.Group();
-
-  // 1. Subtle machined cutout perimeter bevel lip flush on the side rail (z = 0..+0.00025)
+): SideButtonGeometries {
   const rimShape = createPillShape(thickness + 0.0076, length + 0.0078);
   const rimGeo = track(
     new THREE.ExtrudeGeometry(rimShape, {
@@ -581,11 +581,7 @@ function createSideButtonAssembly(
     }),
   );
   rimGeo.center();
-  const rimMesh = new THREE.Mesh(rimGeo, rimMat);
-  rimMesh.position.z = 0.00005;
-  group.add(rimMesh);
 
-  // 2. Dark recessed clearance gap / shadow groove directly framing the button base
   const slotShape = createPillShape(thickness + 0.0044, length + 0.0046);
   const slotGeo = track(
     new THREE.ExtrudeGeometry(slotShape, {
@@ -598,11 +594,7 @@ function createSideButtonAssembly(
     }),
   );
   slotGeo.center();
-  const slotMesh = new THREE.Mesh(slotGeo, slotMat);
-  slotMesh.position.z = 0.00035;
-  group.add(slotMesh);
 
-  // 3. True full-pill beveled button rising cleanly out of the recessed clearance slot
   const btnShape = createPillShape(thickness, length);
   const btnGeo = track(
     new THREE.ExtrudeGeometry(btnShape, {
@@ -615,11 +607,323 @@ function createSideButtonAssembly(
     }),
   );
   btnGeo.center();
-  const btnMesh = new THREE.Mesh(btnGeo, buttonMat);
+
+  return { rimGeo, slotGeo, btnGeo };
+}
+
+function createSideButtonAssembly(
+  geos: SideButtonGeometries,
+  protrusion: number,
+  buttonMat: THREE.Material,
+  slotMat: THREE.Material,
+  rimMat: THREE.Material,
+): THREE.Group {
+  const group = new THREE.Group();
+
+  const rimMesh = new THREE.Mesh(geos.rimGeo, rimMat);
+  rimMesh.position.z = 0.00005;
+  group.add(rimMesh);
+
+  const slotMesh = new THREE.Mesh(geos.slotGeo, slotMat);
+  slotMesh.position.z = 0.00035;
+  group.add(slotMesh);
+
+  const btnMesh = new THREE.Mesh(geos.btnGeo, buttonMat);
   btnMesh.position.z = protrusion * 0.42;
   group.add(btnMesh);
 
   return group;
+}
+
+const FLASH_BEZEL_TINT = new THREE.Color("#cfd2d7");
+
+export interface SharedPhoneGeometries {
+  frameGeo: THREE.ExtrudeGeometry;
+  gasketGeo: THREE.ShapeGeometry;
+  backGeo: THREE.ExtrudeGeometry;
+  emblemGeo: THREE.PlaneGeometry;
+  bumpAoGeo: THREE.PlaneGeometry;
+  subDeckGeo: THREE.PlaneGeometry;
+  plateauGeo: THREE.BufferGeometry;
+  sharedRingGeo: THREE.LatheGeometry;
+  sharedInnerBezelGeo: THREE.LatheGeometry;
+  sharedBarrelWallGeo: THREE.CylinderGeometry;
+  sharedChamberGeo: THREE.CircleGeometry;
+  topBaffleOuterGeo: THREE.RingGeometry;
+  topBaffleStep1Geo: THREE.CylinderGeometry;
+  topBaffleMidGeo: THREE.RingGeometry;
+  topBaffleStep2Geo: THREE.CylinderGeometry;
+  topApertureRimGeo: THREE.RingGeometry;
+  topCoreOpticGeo: THREE.CircleGeometry;
+  topInnerOpticGeo: THREE.SphereGeometry;
+  topOpticGeo: THREE.SphereGeometry;
+  mainFlatMaskGeo: THREE.RingGeometry;
+  mainFunnelGeo: THREE.LatheGeometry;
+  mainLensRimGeo: THREE.RingGeometry;
+  mainCoreOpticGeo: THREE.CircleGeometry;
+  mainInnerOpticGeo: THREE.SphereGeometry;
+  mainOpticGeo: THREE.SphereGeometry;
+  sharedRearMaskGeo: THREE.RingGeometry;
+  sharedSapphireEdgeGeo: THREE.LatheGeometry;
+  sharedSapphireGeo: THREE.SphereGeometry;
+  dotGeo: THREE.CircleGeometry;
+  flashSocketGeo: THREE.CircleGeometry;
+  flashLedDieGeo: THREE.CircleGeometry;
+  flashRimGeo: THREE.RingGeometry;
+  flashDiscGeo: THREE.CircleGeometry;
+  bezelGeo: THREE.ShapeGeometry;
+  screenGeo: THREE.ShapeGeometry;
+  islandGeo: THREE.ShapeGeometry;
+  irSensorGeo: THREE.CircleGeometry;
+  frontCamRimGeo: THREE.RingGeometry;
+  frontCamOpticGeo: THREE.CircleGeometry;
+  earGeo: THREE.PlaneGeometry;
+  coverGlassGeo: THREE.ShapeGeometry;
+  actionBtnGeos: SideButtonGeometries;
+  volBtnGeos: SideButtonGeometries;
+  powerBtnGeos: SideButtonGeometries;
+  wrappedBandGeo: THREE.BufferGeometry;
+  usbBezelGeo: THREE.ShapeGeometry;
+  usbOuterGeo: THREE.ShapeGeometry;
+  usbTongueGeo: THREE.ShapeGeometry;
+  screwBoreGeo: THREE.CircleGeometry;
+  screwHeadGeo: THREE.CircleGeometry;
+  screwStarGeo: THREE.ShapeGeometry;
+  holeGeo: THREE.CircleGeometry;
+  sapphireCrownCenterZ: number;
+  dispose: () => void;
+}
+
+export function createSharedPhoneGeometries(): SharedPhoneGeometries {
+  const { width: W, height: H, depth: D, cornerRadius: R, bevelThickness: BT, bevelSize: BS } = PHONE_DIM;
+  const disposables: Array<{ dispose: () => void }> = [];
+  const track = <T extends { dispose: () => void }>(item: T): T => {
+    disposables.push(item);
+    return item;
+  };
+
+  // 1. Titanium middle frame
+  const coreW = W - 2 * BS;
+  const coreH = H - 2 * BS;
+  const coreR = Math.max(0.02, R - BS);
+  const frameShape = createSquircleShape(coreW, coreH, coreR, 30);
+  const frameGeo = track(
+    new THREE.ExtrudeGeometry(frameShape, {
+      depth: D - 2 * BT,
+      bevelEnabled: true,
+      bevelThickness: BT,
+      bevelSize: BS,
+      bevelSegments: 16,
+      curveSegments: 1,
+    }),
+  );
+  frameGeo.center();
+
+  // 2. Rear gasket, beveled backplate, emblem
+  const gasketW = W - 2 * BS;
+  const gasketH = H - 2 * BS;
+  const gasketR = R - BS;
+  const gasketShape = createSquircleShape(gasketW, gasketH, gasketR, 32);
+  const gasketGeo = track(createNormalizedShapeGeometry(gasketShape, gasketW, gasketH));
+
+  const backGap = 0.002;
+  const backW = W - 2 * (BS + backGap);
+  const backH = H - 2 * (BS + backGap);
+  const backR = R - (BS + backGap);
+  const backGeo = track(createBeveledPlateGeometry(backW, backH, backR, 0.0004, 0.0012, 0.0009));
+
+  const emblemGeo = track(new THREE.PlaneGeometry(0.165, 0.165));
+
+  // 3. Sculpted vertical capsule camera system
+  const camYs = [H / 2 - R, H / 2 - R - 0.188];
+  const lensDist = camYs[0] - camYs[1];
+  const pillRadius = 0.0915;
+  const plateauHeight = 0.0175;
+  const plateauFlare = 0.0205;
+  const bumpOuterR = pillRadius + plateauFlare;
+
+  const bumpAoW = bumpOuterR * 2.42;
+  const bumpAoH = (lensDist + bumpOuterR * 2) * 1.2;
+  const bumpAoGeo = track(new THREE.PlaneGeometry(bumpAoW, bumpAoH));
+
+  const subDeckW = bumpOuterR * 2.16;
+  const subDeckH = (lensDist + bumpOuterR * 2) * 1.08;
+  const subDeckGeo = track(new THREE.PlaneGeometry(subDeckW, subDeckH));
+
+  const plateauGeo = track(
+    createSculptedCapsuleBumpGeometry(lensDist, pillRadius, plateauHeight, plateauFlare),
+  );
+
+  const outerRingR = 0.088;
+  const innerRingR = 0.0804;
+  const innerBezelR = 0.073;
+  const ringHeight = 0.0115;
+  const innerBezelHeight = ringHeight + 0.0018;
+  const sapphireTopY = ringHeight + 0.0044;
+
+  const sharedRingGeo = track(createCameraRingGeometry(outerRingR, innerRingR, ringHeight));
+  const sharedInnerBezelGeo = track(
+    createInnerBezelRingGeometry(innerRingR + 0.0003, innerBezelR, ringHeight * 0.45, innerBezelHeight),
+  );
+  const sharedBarrelWallGeo = track(
+    new THREE.CylinderGeometry(innerBezelR * 0.996, innerBezelR * 0.94, ringHeight * 0.95, 72, 1, true),
+  );
+  const sharedChamberGeo = track(new THREE.CircleGeometry(innerBezelR * 0.992, 72));
+
+  // Top camera (Ultra Wide)
+  const topBaffleOuterGeo = track(new THREE.RingGeometry(0.0475, innerBezelR * 0.995, 72));
+  const topBaffleStep1Geo = track(new THREE.CylinderGeometry(0.0475, 0.0475, 0.0024, 72, 1, true));
+  const topBaffleMidGeo = track(new THREE.RingGeometry(0.0332, 0.0479, 72));
+  const topBaffleStep2Geo = track(new THREE.CylinderGeometry(0.0332, 0.0332, 0.002, 72, 1, true));
+  const topApertureRimGeo = track(new THREE.RingGeometry(0.0268, 0.029, 72));
+  const topCoreOpticGeo = track(new THREE.CircleGeometry(0.0275, 64));
+  const topInnerOpticGeo = track(
+    new THREE.SphereGeometry(0.035, 48, 22, 0, Math.PI * 2, 0, Math.PI * 0.155),
+  );
+  const topOpticGeo = track(
+    new THREE.SphereGeometry(0.068, 52, 26, 0, Math.PI * 2, 0, Math.PI * 0.132),
+  );
+
+  // Bottom camera (Main Wide)
+  const mainFlatMaskGeo = track(new THREE.RingGeometry(0.0512, innerBezelR * 0.996, 72));
+  const mainFunnelGeo = track(createMainCameraFunnelGeometry(0.0516, 0.0326, 0.0108, 0.0044));
+  const mainLensRimGeo = track(new THREE.RingGeometry(0.0322, 0.0342, 72));
+  const mainCoreOpticGeo = track(new THREE.CircleGeometry(0.0336, 64));
+  const mainInnerOpticGeo = track(
+    new THREE.SphereGeometry(0.046, 48, 22, 0, Math.PI * 2, 0, Math.PI * 0.175),
+  );
+  const mainOpticGeo = track(
+    new THREE.SphereGeometry(0.074, 56, 28, 0, Math.PI * 2, 0, Math.PI * 0.148),
+  );
+
+  const sharedRearMaskGeo = track(new THREE.RingGeometry(0.06, innerBezelR + 0.0002, 72));
+  const sharedSapphireEdgeGeo = track(
+    createSapphireGlassEdgeGeometry(innerBezelR + 0.0002, innerBezelHeight - 0.0004, sapphireTopY),
+  );
+  const sapphireFaceR = innerBezelR - 0.0011;
+  const sapphireCrownSphereR = 0.52;
+  const sapphireCrownTheta = Math.asin(sapphireFaceR / sapphireCrownSphereR);
+  const sharedSapphireGeo = track(
+    new THREE.SphereGeometry(sapphireCrownSphereR, 72, 24, 0, Math.PI * 2, 0, sapphireCrownTheta),
+  );
+  const sapphireCrownCenterZ = -sapphireTopY + sapphireCrownSphereR * Math.cos(sapphireCrownTheta);
+
+  const dotGeo = track(new THREE.CircleGeometry(0.0066, 28));
+  const flashSocketGeo = track(new THREE.CircleGeometry(0.022, 48));
+  const flashLedDieGeo = track(new THREE.CircleGeometry(0.0192, 40));
+  const flashRimGeo = track(new THREE.RingGeometry(0.0218, 0.0242, 48));
+  const flashDiscGeo = track(new THREE.CircleGeometry(0.0221, 48));
+
+  // 4. Front display stack
+  const frontGap = 0.001;
+  const bezelW = W - 2 * (BS + frontGap);
+  const bezelH = H - 2 * (BS + frontGap);
+  const bezelR = R - (BS + frontGap);
+  const bezelShape = createSquircleShape(bezelW, bezelH, bezelR, 28);
+  const bezelGeo = track(createNormalizedShapeGeometry(bezelShape, bezelW, bezelH));
+
+  const screenInset = 2 * (BS + frontGap) + 0.02;
+  const screenW = W - screenInset;
+  const screenH = H - screenInset;
+  const screenR = R - screenInset * 0.5;
+  const screenShape = createSquircleShape(screenW, screenH, screenR, 28);
+  const screenGeo = track(createNormalizedShapeGeometry(screenShape, screenW, screenH));
+
+  const islandW = 0.212;
+  const islandH = 0.058;
+  const islandR = islandH / 2;
+  const islandHalfSpan = islandW / 2 - islandR;
+  const islandShape = new THREE.Shape();
+  islandShape.absarc(islandHalfSpan, 0, islandR, -Math.PI / 2, Math.PI / 2, false);
+  islandShape.absarc(-islandHalfSpan, 0, islandR, Math.PI / 2, (Math.PI * 3) / 2, false);
+  islandShape.closePath();
+  const islandGeo = track(new THREE.ShapeGeometry(islandShape, 24));
+
+  const irSensorGeo = track(new THREE.CircleGeometry(0.0105, 24));
+  const frontCamRimGeo = track(new THREE.RingGeometry(0.0112, 0.0148, 32));
+  const frontCamOpticGeo = track(new THREE.CircleGeometry(0.0114, 32));
+  const earGeo = track(new THREE.PlaneGeometry(0.105, 0.0048));
+  // Front cover glass shares exact same geometry shape/UVs as bezelGeo
+  const coverGlassGeo = bezelGeo;
+
+  // 5. Side buttons (volUp and volDown share identical 0.108 length geometry)
+  const btnDepth = D * 0.32;
+  const btnProtrusion = 0.0055;
+  const actionBtnGeos = createSideButtonGeometries(0.052, btnDepth, btnProtrusion, track);
+  const volBtnGeos = createSideButtonGeometries(0.108, btnDepth, btnProtrusion, track);
+  const powerBtnGeos = createSideButtonGeometries(0.192, btnDepth, btnProtrusion, track);
+
+  // 6. Antenna bands
+  const bandThick = 0.0125;
+  const wrappedBandGeo = track(createWrappedAntennaBandGeometry(bandThick, D, BT, BS, 16, 0.00028));
+
+  // 7. Bottom edge ports, screws & speaker holes
+  const usbBezelGeo = track(new THREE.ShapeGeometry(createPillShape(0.094, 0.029), 28));
+  const usbOuterGeo = track(new THREE.ShapeGeometry(createPillShape(0.086, 0.0235), 28));
+  const usbTongueGeo = track(new THREE.ShapeGeometry(createPillShape(0.056, 0.0066), 20));
+  const screwBoreGeo = track(new THREE.CircleGeometry(0.0114, 32));
+  const screwHeadGeo = track(new THREE.CircleGeometry(0.0102, 32));
+  const screwStarGeo = track(new THREE.ShapeGeometry(createStarShape(0.0066, 0.0031, 5)));
+  const holeGeo = track(new THREE.CircleGeometry(0.0062, 16));
+
+  return {
+    frameGeo,
+    gasketGeo,
+    backGeo,
+    emblemGeo,
+    bumpAoGeo,
+    subDeckGeo,
+    plateauGeo,
+    sharedRingGeo,
+    sharedInnerBezelGeo,
+    sharedBarrelWallGeo,
+    sharedChamberGeo,
+    topBaffleOuterGeo,
+    topBaffleStep1Geo,
+    topBaffleMidGeo,
+    topBaffleStep2Geo,
+    topApertureRimGeo,
+    topCoreOpticGeo,
+    topInnerOpticGeo,
+    topOpticGeo,
+    mainFlatMaskGeo,
+    mainFunnelGeo,
+    mainLensRimGeo,
+    mainCoreOpticGeo,
+    mainInnerOpticGeo,
+    mainOpticGeo,
+    sharedRearMaskGeo,
+    sharedSapphireEdgeGeo,
+    sharedSapphireGeo,
+    dotGeo,
+    flashSocketGeo,
+    flashLedDieGeo,
+    flashRimGeo,
+    flashDiscGeo,
+    bezelGeo,
+    screenGeo,
+    islandGeo,
+    irSensorGeo,
+    frontCamRimGeo,
+    frontCamOpticGeo,
+    earGeo,
+    coverGlassGeo,
+    actionBtnGeos,
+    volBtnGeos,
+    powerBtnGeos,
+    wrappedBandGeo,
+    usbBezelGeo,
+    usbOuterGeo,
+    usbTongueGeo,
+    screwBoreGeo,
+    screwHeadGeo,
+    screwStarGeo,
+    holeGeo,
+    sapphireCrownCenterZ,
+    dispose: () => {
+      for (const d of disposables) d.dispose();
+    },
+  };
 }
 
 export interface AeraPhoneInstance {
@@ -643,13 +947,14 @@ export interface SharedPhoneTextures {
   opticCoreUltraTex: THREE.CanvasTexture;
   baffleNormalTex: THREE.CanvasTexture;
   ledNormalTex: THREE.CanvasTexture;
+  geometries: SharedPhoneGeometries;
   dispose: () => void;
 }
 
 export function createSharedPhoneTextures(): SharedPhoneTextures {
   const beadBlasted = createBeadBlastedTitaniumMaps(512, 24);
   const glassGrain = createMicroGrainTexture(256, 10, 8, 16);
-  const rearGlassShadeTex = createRearGlassShadeTexture(512, 1024);
+  const rearGlassShadeTex = createRearGlassShadeTexture(256, 512);
   const bumpAoTex = createBumpAoTexture(256, 384);
   const plateauThicknessAlphaTex = createPlateauThicknessAlphaTexture(256);
   const plateauSubDeckAlphaTex = createPlateauSubDeckAlphaTexture(256, 448);
@@ -660,6 +965,7 @@ export function createSharedPhoneTextures(): SharedPhoneTextures {
   const opticCoreUltraTex = createCameraOpticCoreTexture("ultrawide", 512);
   const baffleNormalTex = createConcentricBaffleNormalTexture(512, 28);
   const ledNormalTex = createLedFresnelNormalTexture(256);
+  const geometries = createSharedPhoneGeometries();
 
   return {
     beadBlasted,
@@ -675,6 +981,7 @@ export function createSharedPhoneTextures(): SharedPhoneTextures {
     opticCoreUltraTex,
     baffleNormalTex,
     ledNormalTex,
+    geometries,
     dispose: () => {
       beadBlasted.normalMap.dispose();
       beadBlasted.roughnessMap.dispose();
@@ -691,6 +998,7 @@ export function createSharedPhoneTextures(): SharedPhoneTextures {
       opticCoreUltraTex.dispose();
       baffleNormalTex.dispose();
       ledNormalTex.dispose();
+      geometries.dispose();
     },
   };
 }
@@ -699,7 +1007,7 @@ export function createAeraPhone(
   initialFinish: FinishId = "raw-titanium",
   sharedTextures?: SharedPhoneTextures,
 ): AeraPhoneInstance {
-  const { width: W, height: H, depth: D, cornerRadius: R, bevelThickness: BT, bevelSize: BS } = PHONE_DIM;
+  const { width: W, height: H, depth: D, cornerRadius: R, bevelSize: BS } = PHONE_DIM;
   const root = new THREE.Group();
   root.name = "Aera1";
 
@@ -709,7 +1017,7 @@ export function createAeraPhone(
     return item;
   };
 
-  // Use shared procedural textures when provided (e.g. 8-phone hero choreography), else create & track locally
+  // Use shared procedural textures & geometries when provided (e.g. 8-phone hero choreography), else create & track locally
   const ownedTextures = sharedTextures ? null : createSharedPhoneTextures();
   if (ownedTextures) disposables.push(ownedTextures);
   const tex = sharedTextures ?? ownedTextures!;
@@ -727,6 +1035,7 @@ export function createAeraPhone(
     opticCoreUltraTex,
     baffleNormalTex,
     ledNormalTex,
+    geometries: geo,
   } = tex;
 
   // ---------- PBR Materials ----------
@@ -1195,44 +1504,17 @@ export function createAeraPhone(
   );
 
   // ---------- 1. Grade-5 Titanium Middle Frame (5.6mm ultra-thin) ----------
-  const coreW = W - 2 * BS;
-  const coreH = H - 2 * BS;
-  const coreR = Math.max(0.02, R - BS);
-  const frameShape = createSquircleShape(coreW, coreH, coreR, 30);
-  const frameGeo = track(
-    new THREE.ExtrudeGeometry(frameShape, {
-      depth: D - 2 * BT,
-      bevelEnabled: true,
-      bevelThickness: BT,
-      bevelSize: BS,
-      bevelSegments: 16,
-      curveSegments: 1,
-    }),
-  );
-  frameGeo.center();
-  const frameMesh = new THREE.Mesh(frameGeo, frameMat);
+  const frameMesh = new THREE.Mesh(geo.frameGeo, frameMat);
   frameMesh.name = "TitaniumFrame";
   root.add(frameMesh);
 
   // ---------- 2. Rear Silk-Matte Etched Glass (-Z face) + Precision Hairline Frame Seam ----------
-  // Recessed dark hairline channel aligned exactly with the inner bevel shoulder of the titanium frame (W - 2*BS)
-  const gasketW = W - 2 * BS;
-  const gasketH = H - 2 * BS;
-  const gasketR = R - BS;
-  const gasketShape = createSquircleShape(gasketW, gasketH, gasketR, 32);
-  const gasketGeo = track(createNormalizedShapeGeometry(gasketShape, gasketW, gasketH));
-  const gasketMesh = new THREE.Mesh(gasketGeo, backGasketMat);
+  const gasketMesh = new THREE.Mesh(geo.gasketGeo, backGasketMat);
   gasketMesh.rotation.y = Math.PI;
   gasketMesh.position.z = -D / 2 - 0.0001;
   root.add(gasketMesh);
 
-  // Flush 3D micro-beveled frosted glass backplate leaving a crisp ~0.20mm recessed hairline perimeter seam
-  const backGap = 0.002;
-  const backW = W - 2 * (BS + backGap);
-  const backH = H - 2 * (BS + backGap);
-  const backR = R - (BS + backGap);
-  const backGeo = track(createBeveledPlateGeometry(backW, backH, backR, 0.0004, 0.0012, 0.0009));
-  const backMesh = new THREE.Mesh(backGeo, backGlassMat);
+  const backMesh = new THREE.Mesh(geo.backGeo, backGlassMat);
   backMesh.rotation.y = Math.PI; // face -Z
   backMesh.position.z = -D / 2 - 0.0004; // outer flat rear surface sits cleanly at z = -D/2 - 0.0015
   backMesh.name = "RearGlass";
@@ -1241,8 +1523,7 @@ export function createAeraPhone(
   const backFaceZ = -D / 2 - 0.0015;
 
   // Tone-on-tone glossy etched fictional Aera monogram centered on the frosted rear glass
-  const emblemGeo = track(new THREE.PlaneGeometry(0.165, 0.165));
-  const emblemMesh = new THREE.Mesh(emblemGeo, emblemMat);
+  const emblemMesh = new THREE.Mesh(geo.emblemGeo, emblemMat);
   emblemMesh.rotation.y = Math.PI;
   emblemMesh.position.set(0, 0.04, backFaceZ - 0.00018);
   emblemMesh.name = "AeraRearEmblem";
@@ -1254,104 +1535,31 @@ export function createAeraPhone(
   // Top lens & top capsule arc share the EXACT same concentric center (W/2 - R, H/2 - R) as the phone corner!
   const camX = W / 2 - R;
   const camYs = [H / 2 - R, H / 2 - R - 0.188]; // idx 0 = Top (Ultra Wide), idx 1 = Bottom (Main Wide)
-  const lensDist = camYs[0] - camYs[1];
   const pillCenterY = (camYs[0] + camYs[1]) / 2;
 
-  // Raised single-piece sculpted satin-matte frosted glass capsule plateau (~1/3.2 of phone width W=0.715 => 0.224)
-  const pillRadius = 0.0915; // tight 0.35mm matte collar around each 8.8mm-radius camera ring
-  const plateauHeight = 0.0175; // 1.75mm sculpted glass hill elevation
-  const plateauFlare = 0.0205; // crisp 2.05mm concave-to-convex Bezier fillet => outer width 2*(0.0915+0.0205)=0.224 (W/3.19)
+  const pillRadius = 0.0915;
+  const plateauHeight = 0.0175;
+  const plateauFlare = 0.0205;
 
-  // Soft ambient occlusion shadow halo grounding the sculpted plateau on the frosted rear glass
-  const bumpOuterR = pillRadius + plateauFlare;
-  const bumpAoW = bumpOuterR * 2.42;
-  const bumpAoH = (lensDist + bumpOuterR * 2) * 1.2;
-  const bumpAoGeo = track(new THREE.PlaneGeometry(bumpAoW, bumpAoH));
-  const bumpAoMesh = new THREE.Mesh(bumpAoGeo, bumpAoMat);
+  const bumpAoMesh = new THREE.Mesh(geo.bumpAoGeo, bumpAoMat);
   bumpAoMesh.rotation.y = Math.PI;
   bumpAoMesh.position.set(camX, pillCenterY - 0.004, backFaceZ - 0.00008);
   cameraGroup.add(bumpAoMesh);
 
-  // Recessed dark internal camera bay underlay seated beneath the raised translucent glass plateau
-  const subDeckW = bumpOuterR * 2.16;
-  const subDeckH = (lensDist + bumpOuterR * 2) * 1.08;
-  const subDeckGeo = track(new THREE.PlaneGeometry(subDeckW, subDeckH));
-  const plateauSubDeckMesh = new THREE.Mesh(subDeckGeo, plateauSubDeckMat);
+  const plateauSubDeckMesh = new THREE.Mesh(geo.subDeckGeo, plateauSubDeckMat);
   plateauSubDeckMesh.rotation.y = Math.PI;
   plateauSubDeckMesh.position.set(camX, pillCenterY, backFaceZ - 0.00011);
   plateauSubDeckMesh.renderOrder = 0;
   cameraGroup.add(plateauSubDeckMesh);
 
-  const plateauGeo = track(
-    createSculptedCapsuleBumpGeometry(lensDist, pillRadius, plateauHeight, plateauFlare),
-  );
-  const plateauMesh = new THREE.Mesh(plateauGeo, cameraPlateauMat);
+  const plateauMesh = new THREE.Mesh(geo.plateauGeo, cameraPlateauMat);
   plateauMesh.rotation.y = Math.PI; // face -Z
   plateauMesh.position.set(camX, pillCenterY, backFaceZ - 0.00014);
   plateauMesh.renderOrder = 1;
   plateauMesh.name = "CameraCapsulePlateau";
   cameraGroup.add(plateauMesh);
 
-  // Machined bead-blasted titanium dual camera rings filling right up to the sculpted island edge
-  const outerRingR = 0.088; // 17.6mm outer diameter — sits right inside the 9.15mm plateau flat
-  const innerRingR = 0.0804; // sleek narrow 0.76mm metallic rim opening up a wide 16.08mm aperture
-  const innerBezelR = 0.073; // 0.74mm raised glossy jet-black inner glass collar framing the protruding sapphire crystal
-  const ringHeight = 0.0115; // 1.15mm machined titanium collar above the 1.75mm matte hill
-  const innerBezelHeight = ringHeight + 0.0018; // +0.18mm proud of titanium ring
-  const sapphireTopY = ringHeight + 0.0044; // protruding sapphire cover glass (+0.26mm above black collar / +0.44mm above titanium ring)
-
-  const sharedRingGeo = track(createCameraRingGeometry(outerRingR, innerRingR, ringHeight));
-  const sharedInnerBezelGeo = track(
-    createInnerBezelRingGeometry(innerRingR + 0.0003, innerBezelR, ringHeight * 0.45, innerBezelHeight),
-  );
-  // Open-ended pitch-black inner barrel wall so it NEVER caps or clips the recessed optics
-  const sharedBarrelWallGeo = track(
-    new THREE.CylinderGeometry(innerBezelR * 0.996, innerBezelR * 0.94, ringHeight * 0.95, 72, 1, true),
-  );
-  // Deep velvety optical floor beneath the optical assemblies
-  const sharedChamberGeo = track(new THREE.CircleGeometry(innerBezelR * 0.992, 72));
-
-  // --- Top camera (idx === 0, Ultra Wide): 3D stepped concentric anti-reflection optical baffle terraces ---
-  const topBaffleOuterGeo = track(new THREE.RingGeometry(0.0475, innerBezelR * 0.995, 72));
-  const topBaffleStep1Geo = track(new THREE.CylinderGeometry(0.0475, 0.0475, 0.0024, 72, 1, true));
-  const topBaffleMidGeo = track(new THREE.RingGeometry(0.0332, 0.0479, 72));
-  const topBaffleStep2Geo = track(new THREE.CylinderGeometry(0.0332, 0.0332, 0.002, 72, 1, true));
-  const topApertureRimGeo = track(new THREE.RingGeometry(0.0268, 0.029, 72));
-  const topCoreOpticGeo = track(new THREE.CircleGeometry(0.0275, 64));
-  const topInnerOpticGeo = track(
-    new THREE.SphereGeometry(0.035, 48, 22, 0, Math.PI * 2, 0, Math.PI * 0.155),
-  );
-  const topOpticGeo = track(
-    new THREE.SphereGeometry(0.068, 52, 26, 0, Math.PI * 2, 0, Math.PI * 0.132),
-  );
-
-  // --- Bottom camera (idx === 1, Main Wide): wide pitch-black flat outer mask + ONE large smooth slope + LARGE central lens ---
-  const mainFlatMaskGeo = track(new THREE.RingGeometry(0.0512, innerBezelR * 0.996, 72));
-  const mainFunnelGeo = track(createMainCameraFunnelGeometry(0.0516, 0.0326, 0.0108, 0.0044));
-  const mainLensRimGeo = track(new THREE.RingGeometry(0.0322, 0.0342, 72));
-  const mainCoreOpticGeo = track(new THREE.CircleGeometry(0.0336, 64));
-  const mainInnerOpticGeo = track(
-    new THREE.SphereGeometry(0.046, 48, 22, 0, Math.PI * 2, 0, Math.PI * 0.175),
-  );
-  const mainOpticGeo = track(
-    new THREE.SphereGeometry(0.074, 56, 28, 0, Math.PI * 2, 0, Math.PI * 0.148),
-  );
-
-  // Underside ceramic periphery mask ring bonded beneath the sapphire cover periphery
-  const sharedRearMaskGeo = track(new THREE.RingGeometry(0.06, innerBezelR + 0.0002, 72));
-  // Protruding 3D micro-beveled sapphire cover glass edge + ultra-gently crowned sapphire crystal face
-  // Subtle optical crown (~0.5 mm over 14.5 mm diameter) keeps profile flush while sweeping surface normals across studio softboxes
-  const sharedSapphireEdgeGeo = track(
-    createSapphireGlassEdgeGeometry(innerBezelR + 0.0002, innerBezelHeight - 0.0004, sapphireTopY),
-  );
-  const sapphireFaceR = innerBezelR - 0.0011;
-  const sapphireCrownSphereR = 0.52;
-  const sapphireCrownTheta = Math.asin(sapphireFaceR / sapphireCrownSphereR);
-  const sharedSapphireGeo = track(
-    new THREE.SphereGeometry(sapphireCrownSphereR, 72, 24, 0, Math.PI * 2, 0, sapphireCrownTheta),
-  );
-  const sapphireCrownCenterZ = -sapphireTopY + sapphireCrownSphereR * Math.cos(sapphireCrownTheta);
-
+  const ringHeight = 0.0115;
   const lensBaseZ = backFaceZ - 0.0001 - plateauHeight + 0.0004;
 
   camYs.forEach((cy, idx) => {
@@ -1359,98 +1567,98 @@ export function createAeraPhone(
     lens.position.set(camX, cy, lensBaseZ);
 
     // 1. Machined bead-blasted titanium outer ring (Lathe axis +Y -> rotate toward -Z)
-    const ring = new THREE.Mesh(sharedRingGeo, cameraRingMat);
+    const ring = new THREE.Mesh(geo.sharedRingGeo, cameraRingMat);
     ring.rotation.x = -Math.PI / 2;
     lens.add(ring);
 
     // 2. Raised glossy jet-black inner glass bezel collar
-    const innerBezel = new THREE.Mesh(sharedInnerBezelGeo, lensInnerBezelMat);
+    const innerBezel = new THREE.Mesh(geo.sharedInnerBezelGeo, lensInnerBezelMat);
     innerBezel.rotation.x = -Math.PI / 2;
     lens.add(innerBezel);
 
     // 3. Open-ended pitch-black light-absorbing inner barrel wall
-    const barrelWall = new THREE.Mesh(sharedBarrelWallGeo, barrelWallMat);
+    const barrelWall = new THREE.Mesh(geo.sharedBarrelWallGeo, barrelWallMat);
     barrelWall.rotation.x = Math.PI / 2;
     barrelWall.position.z = -ringHeight * 0.5;
     lens.add(barrelWall);
 
     // 4. Deep velvety pitch-black optical chamber floor
-    const chamber = new THREE.Mesh(sharedChamberGeo, cameraChamberMat);
+    const chamber = new THREE.Mesh(geo.sharedChamberGeo, cameraChamberMat);
     chamber.rotation.y = Math.PI;
     chamber.position.z = -0.0036;
     lens.add(chamber);
 
     if (idx === 0) {
       // TOP CAMERA (Ultra Wide): multi-stepped concentric-grooved optical baffle + compact central optic
-      const baffleOuter = new THREE.Mesh(topBaffleOuterGeo, baffleOuterMat);
+      const baffleOuter = new THREE.Mesh(geo.topBaffleOuterGeo, baffleOuterMat);
       baffleOuter.rotation.y = Math.PI;
       baffleOuter.position.z = -0.0086;
       lens.add(baffleOuter);
 
-      const baffleStep1 = new THREE.Mesh(topBaffleStep1Geo, baffleStepWallMat);
+      const baffleStep1 = new THREE.Mesh(geo.topBaffleStep1Geo, baffleStepWallMat);
       baffleStep1.rotation.x = Math.PI / 2;
       baffleStep1.position.z = -0.0074;
       lens.add(baffleStep1);
 
-      const baffleMid = new THREE.Mesh(topBaffleMidGeo, baffleMidMat);
+      const baffleMid = new THREE.Mesh(geo.topBaffleMidGeo, baffleMidMat);
       baffleMid.rotation.y = Math.PI;
       baffleMid.position.z = -0.0062;
       lens.add(baffleMid);
 
-      const baffleStep2 = new THREE.Mesh(topBaffleStep2Geo, baffleStepWallMat);
+      const baffleStep2 = new THREE.Mesh(geo.topBaffleStep2Geo, baffleStepWallMat);
       baffleStep2.rotation.x = Math.PI / 2;
       baffleStep2.position.z = -0.0052;
       lens.add(baffleStep2);
 
-      const apertureRim = new THREE.Mesh(topApertureRimGeo, apertureStealthRimMat);
+      const apertureRim = new THREE.Mesh(geo.topApertureRimGeo, apertureStealthRimMat);
       apertureRim.rotation.y = Math.PI;
       apertureRim.position.z = -0.005;
       lens.add(apertureRim);
 
-      const coreOptic = new THREE.Mesh(topCoreOpticGeo, opticCoreUltraMat);
+      const coreOptic = new THREE.Mesh(geo.topCoreOpticGeo, opticCoreUltraMat);
       coreOptic.rotation.y = Math.PI;
       coreOptic.position.z = -0.0047;
       lens.add(coreOptic);
 
-      const innerOptic = new THREE.Mesh(topInnerOpticGeo, nestedInnerLensMat);
+      const innerOptic = new THREE.Mesh(geo.topInnerOpticGeo, nestedInnerLensMat);
       innerOptic.rotation.x = -Math.PI / 2;
       innerOptic.position.z = 0.0264;
       innerOptic.renderOrder = 2;
       lens.add(innerOptic);
 
-      const optic = new THREE.Mesh(topOpticGeo, opticalElementMat);
+      const optic = new THREE.Mesh(geo.topOpticGeo, opticalElementMat);
       optic.rotation.x = -Math.PI / 2;
       optic.position.z = 0.0574;
       optic.renderOrder = 3;
       lens.add(optic);
     } else {
       // BOTTOM CAMERA (Main Wide): wide smooth pitch-black outer flat mask -> ONE large continuous smooth conical slope -> LARGE central convex lens
-      const flatMask = new THREE.Mesh(mainFlatMaskGeo, mainFlatMaskMat);
+      const flatMask = new THREE.Mesh(geo.mainFlatMaskGeo, mainFlatMaskMat);
       flatMask.rotation.y = Math.PI;
       flatMask.position.z = -0.0108;
       lens.add(flatMask);
 
-      const funnelSlope = new THREE.Mesh(mainFunnelGeo, mainSlopeMat);
+      const funnelSlope = new THREE.Mesh(geo.mainFunnelGeo, mainSlopeMat);
       funnelSlope.rotation.x = -Math.PI / 2; // Lathe +Y -> -Z (outer lip at -0.0108 sweeping smoothly down to -0.0044)
       lens.add(funnelSlope);
 
-      const lensRim = new THREE.Mesh(mainLensRimGeo, apertureStealthRimMat);
+      const lensRim = new THREE.Mesh(geo.mainLensRimGeo, apertureStealthRimMat);
       lensRim.rotation.y = Math.PI;
       lensRim.position.z = -0.0046;
       lens.add(lensRim);
 
-      const coreOptic = new THREE.Mesh(mainCoreOpticGeo, opticCoreWideMat);
+      const coreOptic = new THREE.Mesh(geo.mainCoreOpticGeo, opticCoreWideMat);
       coreOptic.rotation.y = Math.PI;
       coreOptic.position.z = -0.0045;
       lens.add(coreOptic);
 
-      const innerOptic = new THREE.Mesh(mainInnerOpticGeo, nestedInnerLensMat);
+      const innerOptic = new THREE.Mesh(geo.mainInnerOpticGeo, nestedInnerLensMat);
       innerOptic.rotation.x = -Math.PI / 2;
       innerOptic.position.z = 0.0348; // rim at z ~ -0.0045, apex at z ~ -0.0112
       innerOptic.renderOrder = 2;
       lens.add(innerOptic);
 
-      const optic = new THREE.Mesh(mainOpticGeo, opticalElementMat);
+      const optic = new THREE.Mesh(geo.mainOpticGeo, opticalElementMat);
       optic.rotation.x = -Math.PI / 2;
       optic.position.z = 0.0618; // rim at z ~ -0.0045, apex at z ~ -0.0122
       optic.renderOrder = 3;
@@ -1458,20 +1666,20 @@ export function createAeraPhone(
     }
 
     // 10. Rear matte-black ceramic aperture mask ring bonded right beneath the sapphire cover periphery
-    const rearMask = new THREE.Mesh(sharedRearMaskGeo, rearMirrorMaskMat);
+    const rearMask = new THREE.Mesh(geo.sharedRearMaskGeo, rearMirrorMaskMat);
     rearMask.rotation.y = Math.PI;
     rearMask.position.z = -(ringHeight + 0.0014);
     lens.add(rearMask);
 
     // 11. Subtle protruding 3D micro-beveled sapphire cover glass rising slightly proud of the black inner bezel
-    const sapphireEdge = new THREE.Mesh(sharedSapphireEdgeGeo, sapphireEdgeMat);
+    const sapphireEdge = new THREE.Mesh(geo.sharedSapphireEdgeGeo, sapphireEdgeMat);
     sapphireEdge.rotation.x = -Math.PI / 2;
     sapphireEdge.renderOrder = 4;
     lens.add(sapphireEdge);
 
-    const cover = new THREE.Mesh(sharedSapphireGeo, sapphireCoverMat);
+    const cover = new THREE.Mesh(geo.sharedSapphireGeo, sapphireCoverMat);
     cover.rotation.x = -Math.PI / 2;
-    cover.position.z = sapphireCrownCenterZ;
+    cover.position.z = geo.sapphireCrownCenterZ;
     cover.renderOrder = 5;
     lens.add(cover);
 
@@ -1479,8 +1687,7 @@ export function createAeraPhone(
   });
 
   // Acoustic / rear mic micro-dot nestled inside the right edge of the sculpted matte capsule plateau
-  const dotGeo = track(new THREE.CircleGeometry(0.0066, 28));
-  const dotMesh = new THREE.Mesh(dotGeo, cavityMat);
+  const dotMesh = new THREE.Mesh(geo.dotGeo, cavityMat);
   dotMesh.rotation.y = Math.PI;
   dotMesh.position.set(camX - pillRadius * 0.72, pillCenterY, backFaceZ - 0.0001 - plateauHeight - 0.0003);
   cameraGroup.add(dotMesh);
@@ -1489,26 +1696,22 @@ export function createAeraPhone(
   const flashX = camX - pillRadius - plateauFlare - 0.042;
   const flashY = pillCenterY + 0.004;
 
-  const flashSocketGeo = track(new THREE.CircleGeometry(0.022, 48));
-  const flashSocket = new THREE.Mesh(flashSocketGeo, cavityMat);
+  const flashSocket = new THREE.Mesh(geo.flashSocketGeo, cavityMat);
   flashSocket.rotation.y = Math.PI;
   flashSocket.position.set(flashX, flashY, backFaceZ - 0.00012);
   cameraGroup.add(flashSocket);
 
-  const flashLedDieGeo = track(new THREE.CircleGeometry(0.0192, 40));
-  const flashLedDie = new THREE.Mesh(flashLedDieGeo, flashLedDieMat);
+  const flashLedDie = new THREE.Mesh(geo.flashLedDieGeo, flashLedDieMat);
   flashLedDie.rotation.y = Math.PI;
   flashLedDie.position.set(flashX, flashY, backFaceZ - 0.00022);
   cameraGroup.add(flashLedDie);
 
-  const flashRimGeo = track(new THREE.RingGeometry(0.0218, 0.0242, 48));
-  const flashRim = new THREE.Mesh(flashRimGeo, flashBezelMat);
+  const flashRim = new THREE.Mesh(geo.flashRimGeo, flashBezelMat);
   flashRim.rotation.y = Math.PI;
   flashRim.position.set(flashX, flashY, backFaceZ - 0.0004);
   cameraGroup.add(flashRim);
 
-  const flashDiscGeo = track(new THREE.CircleGeometry(0.0221, 48));
-  const flashDisc = new THREE.Mesh(flashDiscGeo, flashGlassMat);
+  const flashDisc = new THREE.Mesh(geo.flashDiscGeo, flashGlassMat);
   flashDisc.rotation.y = Math.PI;
   flashDisc.position.set(flashX, flashY, backFaceZ - 0.0009);
   flashDisc.renderOrder = 2;
@@ -1517,205 +1720,151 @@ export function createAeraPhone(
   root.add(cameraGroup);
 
   // ---------- 4. Front Display Stack (+Z face) ----------
-  // 4a. Edge-to-edge black glass bezel seated flush inside the contoured titanium front bevel
   const frontGap = 0.001;
-  const bezelW = W - 2 * (BS + frontGap);
-  const bezelH = H - 2 * (BS + frontGap);
-  const bezelR = R - (BS + frontGap);
-  const bezelShape = createSquircleShape(bezelW, bezelH, bezelR, 28);
-  const bezelGeo = track(createNormalizedShapeGeometry(bezelShape, bezelW, bezelH));
-  const bezelMesh = new THREE.Mesh(bezelGeo, bezelMat);
+  const bezelMesh = new THREE.Mesh(geo.bezelGeo, bezelMat);
   bezelMesh.position.z = D / 2 + 0.00025;
   bezelMesh.name = "FrontBezel";
   root.add(bezelMesh);
 
-  // 4b. Uniform 1.0mm-bezel OLED luminous screen
-  const screenInset = 2 * (BS + frontGap) + 0.02;
-  const screenW = W - screenInset;
-  const screenH = H - screenInset;
-  const screenR = R - screenInset * 0.5;
-  const screenShape = createSquircleShape(screenW, screenH, screenR, 28);
-  const screenGeo = track(createNormalizedShapeGeometry(screenShape, screenW, screenH));
-  const screenMesh = new THREE.Mesh(screenGeo, screenMat);
+  const screenMesh = new THREE.Mesh(geo.screenGeo, screenMat);
   screenMesh.position.z = D / 2 + 0.0006;
   screenMesh.name = "OledDisplay";
   root.add(screenMesh);
 
   // 4c. Dynamic Island pill cutout housing the front optical camera & subtle depth sensor window
-  const islandW = 0.212; // 21.2mm sleek pill width (~31% of active OLED width)
-  const islandH = 0.058; // 5.8mm pill height with true semicircular ends
-  const islandR = islandH / 2;
-  const islandHalfSpan = islandW / 2 - islandR;
+  const islandW = 0.212;
+  const islandH = 0.058;
+  const islandHalfSpan = islandW / 2 - islandH / 2;
   const islandY = H / 2 - 0.072;
 
-  const islandShape = new THREE.Shape();
-  islandShape.absarc(islandHalfSpan, 0, islandR, -Math.PI / 2, Math.PI / 2, false);
-  islandShape.absarc(-islandHalfSpan, 0, islandR, Math.PI / 2, (Math.PI * 3) / 2, false);
-  islandShape.closePath();
-
-  const islandGeo = track(new THREE.ShapeGeometry(islandShape, 24));
-  const islandMesh = new THREE.Mesh(islandGeo, pupilMat);
+  const islandMesh = new THREE.Mesh(geo.islandGeo, pupilMat);
   islandMesh.position.set(0, islandY, D / 2 + 0.00092);
   islandMesh.name = "DynamicIsland";
   root.add(islandMesh);
 
-  // Subtle recessed dark-glass depth sensor window on the left side of the pill
-  const irSensorGeo = track(new THREE.CircleGeometry(0.0105, 24));
-  const irSensor = new THREE.Mesh(irSensorGeo, baffleStepWallMat);
+  const irSensor = new THREE.Mesh(geo.irSensorGeo, baffleStepWallMat);
   irSensor.position.set(-islandHalfSpan * 0.56, islandY, D / 2 + 0.00098);
   root.add(irSensor);
 
-  // Right-aligned front selfie camera lens with stealth retaining rim + iridescent AR optic core
   const frontCamX = islandHalfSpan;
-  const frontCamRimGeo = track(new THREE.RingGeometry(0.0112, 0.0148, 32));
-  const frontCamRim = new THREE.Mesh(frontCamRimGeo, apertureStealthRimMat);
+  const frontCamRim = new THREE.Mesh(geo.frontCamRimGeo, apertureStealthRimMat);
   frontCamRim.position.set(frontCamX, islandY, D / 2 + 0.00098);
   root.add(frontCamRim);
 
-  const frontCamOpticGeo = track(new THREE.CircleGeometry(0.0114, 32));
-  const frontCamOptic = new THREE.Mesh(frontCamOpticGeo, innerOpticMat);
+  const frontCamOptic = new THREE.Mesh(geo.frontCamOpticGeo, innerOpticMat);
   frontCamOptic.position.set(frontCamX, islandY, D / 2 + 0.00103);
   root.add(frontCamOptic);
 
   // 4d. Micro top earpiece speaker slit at frame-glass seam
-  const earGeo = track(new THREE.PlaneGeometry(0.105, 0.0048));
-  const earMesh = new THREE.Mesh(earGeo, cavityMat);
+  const earMesh = new THREE.Mesh(geo.earGeo, cavityMat);
   earMesh.position.set(0, H / 2 - (BS + frontGap + 0.0024), D / 2 + 0.0009);
   root.add(earMesh);
 
   // 4e. Front sapphire-grade glossy cover glass sheen layer
-  const coverGlassGeo = track(createNormalizedShapeGeometry(bezelShape, bezelW, bezelH));
-  const coverGlassMesh = new THREE.Mesh(coverGlassGeo, coverGlassSheenMat);
+  const coverGlassMesh = new THREE.Mesh(geo.coverGlassGeo, coverGlassSheenMat);
   coverGlassMesh.position.z = D / 2 + 0.0012;
   coverGlassMesh.name = "FrontCoverGlass";
   root.add(coverGlassMesh);
 
   // ---------- 5. Precision CNC Side Buttons with Recessed Cutout Slots & Rims ----------
-  // Left rail (-X viewed from front): quiet micro action button + Volume Up + Volume Down
-  const btnDepth = D * 0.32;
   const btnProtrusion = 0.0055;
 
   const actionBtn = createSideButtonAssembly(
-    0.052,
-    btnDepth,
+    geo.actionBtnGeos,
     btnProtrusion,
     buttonMat,
     buttonSlotMat,
     buttonRimMat,
-    track,
   );
   actionBtn.rotation.y = -Math.PI / 2;
   actionBtn.position.set(-W / 2, H / 2 - 0.335, 0);
   root.add(actionBtn);
 
   const volUpBtn = createSideButtonAssembly(
-    0.108,
-    btnDepth,
+    geo.volBtnGeos,
     btnProtrusion,
     buttonMat,
     buttonSlotMat,
     buttonRimMat,
-    track,
   );
   volUpBtn.rotation.y = -Math.PI / 2;
   volUpBtn.position.set(-W / 2, H / 2 - 0.455, 0);
   root.add(volUpBtn);
 
   const volDownBtn = createSideButtonAssembly(
-    0.108,
-    btnDepth,
+    geo.volBtnGeos,
     btnProtrusion,
     buttonMat,
     buttonSlotMat,
     buttonRimMat,
-    track,
   );
   volDownBtn.rotation.y = -Math.PI / 2;
   volDownBtn.position.set(-W / 2, H / 2 - 0.59, 0);
   root.add(volDownBtn);
 
-  // Right rail (+X viewed from front): Power / Lock button (1.3x longer, slightly lower)
   const powerBtn = createSideButtonAssembly(
-    0.192,
-    btnDepth,
+    geo.powerBtnGeos,
     btnProtrusion,
     buttonMat,
     buttonSlotMat,
     buttonRimMat,
-    track,
   );
   powerBtn.rotation.y = Math.PI / 2;
   powerBtn.position.set(W / 2, H / 2 - 0.545, 0);
   root.add(powerBtn);
 
   // ---------- 6. Full Wrap-Around Polymer Antenna Bands (completely wrapping titanium rail + bevels) ----------
-  const bandThick = 0.0125;
-  const wrappedBandGeo = track(createWrappedAntennaBandGeometry(bandThick, D, BT, BS, 16, 0.00028));
   const antennaBands: Array<{ x: number; y: number; rotZ: number }> = [
-    // Upper left & right side rails
     { x: -W / 2, y: H / 2 - 0.165, rotZ: Math.PI },
     { x: W / 2, y: H / 2 - 0.165, rotZ: 0 },
-    // Lower left & right side rails
     { x: -W / 2, y: -H / 2 + 0.165, rotZ: Math.PI },
     { x: W / 2, y: -H / 2 + 0.165, rotZ: 0 },
-    // Top rail (bottom rail band intentionally omitted)
     { x: W / 2 - 0.2, y: H / 2, rotZ: Math.PI / 2 },
   ];
   for (const ab of antennaBands) {
-    const band = new THREE.Mesh(wrappedBandGeo, antennaMat);
+    const band = new THREE.Mesh(geo.wrappedBandGeo, antennaMat);
     band.rotation.z = ab.rotZ;
     band.position.set(ab.x, ab.y, 0);
     root.add(band);
   }
 
   // ---------- 7. Bottom Edge: True Full-Pill USB-C Port, 2 Pentalobe Star Screws & Speaker Grilles ----------
-  const usbBezelShape = createPillShape(0.094, 0.029);
-  const usbBezelGeo = track(new THREE.ShapeGeometry(usbBezelShape, 28));
-  const usbBezel = new THREE.Mesh(usbBezelGeo, buttonRimMat);
+  const usbBezel = new THREE.Mesh(geo.usbBezelGeo, buttonRimMat);
   usbBezel.rotation.x = Math.PI / 2;
   usbBezel.position.set(0, -H / 2 - 0.00018, 0);
   root.add(usbBezel);
 
-  const usbShape = createPillShape(0.086, 0.0235);
-  const usbOuterGeo = track(new THREE.ShapeGeometry(usbShape, 28));
-  const usbOuter = new THREE.Mesh(usbOuterGeo, cavityMat);
+  const usbOuter = new THREE.Mesh(geo.usbOuterGeo, cavityMat);
   usbOuter.rotation.x = Math.PI / 2;
   usbOuter.position.set(0, -H / 2 - 0.00032, 0);
   root.add(usbOuter);
 
-  const usbTongueShape = createPillShape(0.056, 0.0066);
-  const usbTongueGeo = track(new THREE.ShapeGeometry(usbTongueShape, 20));
-  const usbTongue = new THREE.Mesh(usbTongueGeo, apertureRingMat);
+  const usbTongue = new THREE.Mesh(geo.usbTongueGeo, apertureRingMat);
   usbTongue.rotation.x = Math.PI / 2;
   usbTongue.position.set(0, -H / 2 - 0.00044, 0);
   root.add(usbTongue);
 
-  // Two 5-point pentalobe star screws flanking the USB-C port
-  const screwBoreGeo = track(new THREE.CircleGeometry(0.0114, 32));
-  const screwHeadGeo = track(new THREE.CircleGeometry(0.0102, 32));
-  const screwStarGeo = track(new THREE.ShapeGeometry(createStarShape(0.0066, 0.0031, 5)));
   const screwXs = [-0.084, 0.084];
   for (const sx of screwXs) {
-    const bore = new THREE.Mesh(screwBoreGeo, buttonSlotMat);
+    const bore = new THREE.Mesh(geo.screwBoreGeo, buttonSlotMat);
     bore.rotation.x = Math.PI / 2;
     bore.position.set(sx, -H / 2 - 0.00022, 0);
     root.add(bore);
 
-    const head = new THREE.Mesh(screwHeadGeo, buttonRimMat);
+    const head = new THREE.Mesh(geo.screwHeadGeo, buttonRimMat);
     head.rotation.x = Math.PI / 2;
     head.position.set(sx, -H / 2 - 0.00034, 0);
     root.add(head);
 
-    const star = new THREE.Mesh(screwStarGeo, cavityMat);
+    const star = new THREE.Mesh(geo.screwStarGeo, cavityMat);
     star.rotation.x = Math.PI / 2;
     star.position.set(sx, -H / 2 - 0.00046, 0);
     root.add(star);
   }
 
-  const holeGeo = track(new THREE.CircleGeometry(0.0062, 16));
   const holeXs = [-0.215, -0.19, -0.165, -0.14, 0.14, 0.165, 0.19, 0.215];
   for (const hx of holeXs) {
-    const hole = new THREE.Mesh(holeGeo, cavityMat);
+    const hole = new THREE.Mesh(geo.holeGeo, cavityMat);
     hole.rotation.x = Math.PI / 2;
     hole.position.set(hx, -H / 2 - 0.0003, 0);
     root.add(hole);
@@ -1760,7 +1909,7 @@ export function createAeraPhone(
     cameraRingMat.metalness = f.cameraRingMetalness;
     cameraRingMat.roughness = Math.max(0.38, f.cameraRingRoughness + 0.06);
 
-    flashBezelMat.color.set(f.frame).lerp(new THREE.Color("#cfd2d7"), f.wallpaper.dark ? 0.22 : 0.42);
+    flashBezelMat.color.set(f.frame).lerp(FLASH_BEZEL_TINT, f.wallpaper.dark ? 0.22 : 0.42);
 
     const wp = getWallpaperTexture(finishId);
     screenMat.map = wp;

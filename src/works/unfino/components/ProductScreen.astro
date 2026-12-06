@@ -18,5 +18,62 @@ const html = renderApp(initialState());
 </section>
 
 <script>
-  import "../product-screen";
+  const app = document.getElementById("app");
+  if (app) {
+    let loaded = false;
+    let loading: Promise<unknown> | null = null;
+    const load = () => {
+      if (!loading) {
+        loading = import("../product-screen").then((m) => {
+          loaded = true;
+          return m;
+        });
+      }
+      return loading;
+    };
+
+    app.addEventListener("pointerenter", load, { once: true, passive: true });
+    app.addEventListener("pointerdown", load, { once: true, passive: true });
+    app.addEventListener("focusin", load, { once: true });
+
+    const onEarlyClick = (e: MouseEvent) => {
+      if (loaded) {
+        app.removeEventListener("click", onEarlyClick, true);
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      e.stopImmediatePropagation();
+      void load().then(() => {
+        app.removeEventListener("click", onEarlyClick, true);
+        if (target.isConnected) target.click();
+      });
+    };
+    app.addEventListener("click", onEarlyClick, true);
+
+    const onEarlySubmit = (e: SubmitEvent) => {
+      if (loaded) {
+        app.removeEventListener("submit", onEarlySubmit, true);
+        return;
+      }
+      const form = (e.target as Element | null)?.closest<HTMLFormElement>("[data-ask-form]");
+      if (!form) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      void load().then(() => {
+        app.removeEventListener("submit", onEarlySubmit, true);
+        if (form.isConnected) form.requestSubmit();
+      });
+    };
+    app.addEventListener("submit", onEarlySubmit, true);
+
+    const onEarlyView = (e: Event) => {
+      if (loaded) return;
+      const detail = (e as CustomEvent).detail;
+      void load().then(() => {
+        window.dispatchEvent(new CustomEvent("unfino:view", { detail }));
+      });
+    };
+    window.addEventListener("unfino:view", onEarlyView, { once: true });
+  }
 </script>

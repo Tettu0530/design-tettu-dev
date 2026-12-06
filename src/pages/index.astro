@@ -80,10 +80,10 @@ const categories = [...new Set(works.map((w) => w.category))];
                       <Image
                         src={w.thumbnail}
                         alt={`${w.name} のプレビュー`}
-                        widths={[720, 1440]}
+                        widths={[480, 760, 1440]}
                         sizes="(max-width: 960px) 100vw, 720px"
                         format="webp"
-                        quality={90}
+                        quality={84}
                         loading={idx === 0 ? "eager" : "lazy"}
                         fetchpriority={idx === 0 ? "high" : undefined}
                         decoding="async"

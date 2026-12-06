@@ -223,6 +223,7 @@ export function mountKeynoteHeroStage(
   const qHorizRoll = new THREE.Quaternion();
   const qSidePitch = new THREE.Quaternion();
   const qScrollTilt = new THREE.Quaternion();
+  const eScrollTilt = new THREE.Euler(0, 0, 0, "YXZ");
   const qTmp = new THREE.Quaternion();
 
   const TOTAL_INTRO_S = 7.6;
@@ -244,6 +245,16 @@ export function mountKeynoteHeroStage(
   let manualSeek = false;
   let lastWordmarkReveal = -1;
   let heroNeedsRender = true;
+  let lastNow = performance.now();
+
+  const stopLoop = () => {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  };
+
+  let ensureLoop = () => {};
 
   const resize = () => {
     const rect = container.getBoundingClientRect();
@@ -255,6 +266,7 @@ export function mountKeynoteHeroStage(
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
     heroNeedsRender = true;
+    ensureLoop();
   };
   resize();
 
@@ -264,10 +276,18 @@ export function mountKeynoteHeroStage(
   const io = new IntersectionObserver(
     (entries) => {
       visible = entries[0]?.isIntersecting ?? true;
+      if (visible && !document.hidden) ensureLoop();
+      else stopLoop();
     },
-    { rootMargin: "220px 0px" },
+    { rootMargin: "40px 0px" },
   );
   io.observe(container);
+
+  const onVisibilityChange = () => {
+    if (visible && !document.hidden) ensureLoop();
+    else stopLoop();
+  };
+  document.addEventListener("visibilitychange", onVisibilityChange);
 
   const distForRadius = (radius: number): number => {
     const dV = radius / TAN_HALF_FOV;
@@ -413,7 +433,8 @@ export function mountKeynoteHeroStage(
           a.holder.quaternion.premultiply(qSidePitch);
 
           if (pRest > 0 && scrollCur > 0.0005) {
-            qScrollTilt.setFromEuler(new THREE.Euler(0, -scrollCur * 0.12 * pRest, scrollCur * 0.04 * pRest, "YXZ"));
+            eScrollTilt.set(0, -scrollCur * 0.12 * pRest, scrollCur * 0.04 * pRest, "YXZ");
+            qScrollTilt.setFromEuler(eScrollTilt);
             a.holder.quaternion.premultiply(qScrollTilt);
           }
         }
@@ -471,15 +492,9 @@ export function mountKeynoteHeroStage(
     camera.lookAt(0, lookY, 0);
   };
 
-  let lastNow = performance.now();
-
   const renderLoop = (now: number) => {
-    if (disposed) return;
-    rafId = requestAnimationFrame(renderLoop);
-    if (!visible || document.hidden) {
-      lastNow = now;
-      return;
-    }
+    rafId = 0;
+    if (disposed || !visible || document.hidden) return;
 
     const rawDt = Math.max(0, (now - lastNow) / 1000);
     const dt = Math.min(0.05, rawDt);
@@ -501,11 +516,24 @@ export function mountKeynoteHeroStage(
       heroNeedsRender = true;
     }
 
-    if (!introAnimating && !heroNeedsRender) return;
-    heroNeedsRender = false;
+    if (introAnimating || heroNeedsRender) {
+      heroNeedsRender = false;
+      applyPose(animTime);
+      renderer.render(scene, camera);
+    }
 
-    applyPose(animTime);
-    renderer.render(scene, camera);
+    if (introAnimating || Math.abs(scrollGoal - scrollCur) > 1e-4) {
+      rafId = requestAnimationFrame(renderLoop);
+    }
+  };
+
+  ensureLoop = () => {
+    if (disposed || !visible || document.hidden || rafId) return;
+    const introAnimating = !manualSeek && animTime < TOTAL_INTRO_S + 0.6;
+    if (introAnimating || heroNeedsRender || Math.abs(scrollGoal - scrollCur) > 1e-4) {
+      lastNow = performance.now();
+      rafId = requestAnimationFrame(renderLoop);
+    }
   };
 
   applyPose(animTime);
@@ -518,25 +546,29 @@ export function mountKeynoteHeroStage(
     setProgress: (progress) => {
       scrollGoal = clamp01(progress);
       heroNeedsRender = true;
+      ensureLoop();
     },
     replay: () => {
       manualSeek = false;
       animTime = 0;
       lastWordmarkReveal = -1;
       heroNeedsRender = true;
+      ensureLoop();
     },
     seekIntro: (seconds: number) => {
       manualSeek = true;
       animTime = Math.max(0, seconds);
       heroNeedsRender = false;
+      stopLoop();
       applyPose(animTime);
       renderer.render(scene, camera);
     },
     dispose: () => {
       disposed = true;
-      cancelAnimationFrame(rafId);
+      stopLoop();
       ro.disconnect();
       io.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       for (const a of actors) a.instance.dispose();
       sharedTextures.dispose();
       darkEnv.dispose();
@@ -620,36 +652,16 @@ export function mountCameraMacroOrbitLightStage(container: HTMLElement): OrbitLi
   let visible = true;
   let disposed = false;
   let rafId = 0;
-
-  const resize = () => {
-    const rect = container.getBoundingClientRect();
-    const w = Math.max(1, Math.floor(rect.width));
-    const h = Math.max(1, Math.floor(rect.height));
-    const aspect = w / h;
-    camera.aspect = aspect;
-    // Adapt camera distance smoothly for narrow viewports so the lens ring stays heroically framed
-    const dist = aspect < 1.25 ? 0.96 : 0.78;
-    camera.position.set(lookTarget.x - 0.03, lookTarget.y + 0.015, lookTarget.z + dist);
-    camera.lookAt(lookTarget);
-    camera.updateProjectionMatrix();
-    renderer.setSize(w, h, false);
-  };
-  resize();
-
-  const ro = new ResizeObserver(resize);
-  ro.observe(container);
-
-  const io = new IntersectionObserver(
-    (entries) => {
-      visible = entries[0]?.isIntersecting ?? true;
-    },
-    { rootMargin: "200px 0px" },
-  );
-  io.observe(container);
-
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const ORBIT_PERIOD_S = 6.5;
   const startNow = performance.now();
+
+  const stopLoop = () => {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  };
 
   const updateLights = (angle: number) => {
     const cos = Math.cos(angle);
@@ -681,28 +693,76 @@ export function mountCameraMacroOrbitLightStage(container: HTMLElement): OrbitLi
   };
 
   const renderLoop = (now: number) => {
-    if (disposed) return;
-    rafId = requestAnimationFrame(renderLoop);
-    if (!visible || document.hidden) return;
+    rafId = 0;
+    if (disposed || !visible || document.hidden) return;
 
     const elapsed = reducedMotion ? 1.1 : (now - startNow) / 1000;
     const angle = (elapsed / ORBIT_PERIOD_S) * Math.PI * 2 + 0.85;
     updateLights(angle);
     renderer.render(scene, camera);
+
+    if (!reducedMotion) {
+      rafId = requestAnimationFrame(renderLoop);
+    }
   };
+
+  const syncLoop = () => {
+    if (disposed) return;
+    if (!visible || document.hidden) {
+      stopLoop();
+      return;
+    }
+    if (!reducedMotion && !rafId) {
+      rafId = requestAnimationFrame(renderLoop);
+    }
+  };
+
+  const resize = () => {
+    const rect = container.getBoundingClientRect();
+    const w = Math.max(1, Math.floor(rect.width));
+    const h = Math.max(1, Math.floor(rect.height));
+    const aspect = w / h;
+    camera.aspect = aspect;
+    // Adapt camera distance smoothly for narrow viewports so the lens ring stays heroically framed
+    const dist = aspect < 1.25 ? 0.96 : 0.78;
+    camera.position.set(lookTarget.x - 0.03, lookTarget.y + 0.015, lookTarget.z + dist);
+    camera.lookAt(lookTarget);
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false);
+    if (reducedMotion) {
+      renderer.render(scene, camera);
+    }
+  };
+  resize();
+
+  const ro = new ResizeObserver(resize);
+  ro.observe(container);
+
+  const io = new IntersectionObserver(
+    (entries) => {
+      visible = entries[0]?.isIntersecting ?? true;
+      syncLoop();
+    },
+    { rootMargin: "40px 0px" },
+  );
+  io.observe(container);
+
+  const onVisibilityChange = () => {
+    syncLoop();
+  };
+  document.addEventListener("visibilitychange", onVisibilityChange);
 
   updateLights(0.85);
   renderer.render(scene, camera);
-  if (!reducedMotion) {
-    rafId = requestAnimationFrame(renderLoop);
-  }
+  syncLoop();
 
   return {
     dispose: () => {
       disposed = true;
-      cancelAnimationFrame(rafId);
+      stopLoop();
       ro.disconnect();
       io.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       phone.dispose();
       darkEnv.dispose();
       renderer.dispose();

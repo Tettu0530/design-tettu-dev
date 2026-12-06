@@ -3,14 +3,15 @@ import * as THREE from "three";
 export type StudioTheme = "light" | "dark";
 
 function createGradientScrimTexture(stops: Array<[number, string]>): THREE.CanvasTexture {
+  const size = 64;
   const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 256;
+  canvas.width = size;
+  canvas.height = size;
   const ctx = canvas.getContext("2d")!;
-  const g = ctx.createLinearGradient(0, 0, 256, 256);
+  const g = ctx.createLinearGradient(0, 0, size, size);
   for (const [o, c] of stops) g.addColorStop(o, c);
   ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillRect(0, 0, size, size);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -23,13 +24,12 @@ function createGradientScrimTexture(stops: Array<[number, string]>): THREE.Canva
  */
 export function createStudioEnvironment(renderer: THREE.WebGLRenderer, theme: StudioTheme): THREE.Texture {
   const pmrem = new THREE.PMREMGenerator(renderer);
-  pmrem.compileEquirectangularShader();
 
   const envScene = new THREE.Scene();
   const isLight = theme === "light";
 
   // Surrounding cyclorama dome (pure neutral architectural gray so Obsidian reads neutral graphite, not blue)
-  const domeGeo = new THREE.SphereGeometry(28, 32, 20);
+  const domeGeo = new THREE.SphereGeometry(28, 24, 16);
   const domeMat = new THREE.MeshBasicMaterial({
     color: isLight ? "#cfcfcf" : "#101115",
     side: THREE.BackSide,
@@ -52,7 +52,9 @@ export function createStudioEnvironment(renderer: THREE.WebGLRenderer, theme: St
         ],
   );
 
-  const disposables: Array<{ dispose: () => void }> = [domeGeo, domeMat, scrimTex];
+  // Single unit quad shared across all lightbox panels (scaled per panel)
+  const unitPlaneGeo = new THREE.PlaneGeometry(1, 1);
+  const disposables: Array<{ dispose: () => void }> = [domeGeo, domeMat, scrimTex, unitPlaneGeo];
 
   const addPanel = (
     w: number,
@@ -63,18 +65,18 @@ export function createStudioEnvironment(renderer: THREE.WebGLRenderer, theme: St
     lookAt: [number, number, number] = [0, 0, 0],
     useScrim = false,
   ) => {
-    const geo = new THREE.PlaneGeometry(w, h);
     const c = new THREE.Color(color).multiplyScalar(intensity);
     const mat = new THREE.MeshBasicMaterial({
       color: c,
       map: useScrim ? scrimTex : null,
       side: THREE.DoubleSide,
     });
-    const mesh = new THREE.Mesh(geo, mat);
+    const mesh = new THREE.Mesh(unitPlaneGeo, mat);
+    mesh.scale.set(w, h, 1);
     mesh.position.set(...pos);
     mesh.lookAt(...lookAt);
     envScene.add(mesh);
-    disposables.push(geo, mat);
+    disposables.push(mat);
   };
 
   // 1. Large overhead diffused scrim softbox (casts smooth top-to-bottom light falloff)
@@ -101,18 +103,18 @@ export function createStudioEnvironment(renderer: THREE.WebGLRenderer, theme: St
     pos: [number, number, number],
     rollRad: number,
   ) => {
-    const geo = new THREE.PlaneGeometry(w, h);
     const c = new THREE.Color(color).multiplyScalar(intensity);
     const mat = new THREE.MeshBasicMaterial({
       color: c,
       side: THREE.DoubleSide,
     });
-    const mesh = new THREE.Mesh(geo, mat);
+    const mesh = new THREE.Mesh(unitPlaneGeo, mat);
+    mesh.scale.set(w, h, 1);
     mesh.position.set(...pos);
     mesh.lookAt(0, 0, 0);
     mesh.rotateZ(rollRad);
     envScene.add(mesh);
-    disposables.push(geo, mat);
+    disposables.push(mat);
   };
 
   // Rear inspection (-Z) upper-diagonal sapphire glass reflection strip (cuts cleanly across the upper lens face)

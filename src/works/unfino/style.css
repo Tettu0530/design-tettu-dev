@@ -183,6 +183,8 @@ button { font: inherit; color: inherit; }
 }
 .mega-panel {
   width: 100%;
+}
+.mega-wrap[data-open="true"] .mega-panel:not([data-state="hidden"]) {
   will-change: transform, opacity;
 }
 .mega-panel[data-state="hidden"] {
@@ -1715,3 +1717,15 @@ button { font: inherit; color: inherit; }
 
 /* anchors land below the sticky header */
 [id] { scroll-margin-top: 72px; }
+
+/* Defer layout/paint of below-the-fold static sections with measured content-box heights */
+#problem { content-visibility: auto; contain-intrinsic-size: auto 340px; }
+#how { content-visibility: auto; contain-intrinsic-size: auto 911px; }
+#features { content-visibility: auto; contain-intrinsic-size: auto 817px; }
+#security { content-visibility: auto; contain-intrinsic-size: auto 275px; }
+#integrations { content-visibility: auto; contain-intrinsic-size: auto 263px; }
+#customers { content-visibility: auto; contain-intrinsic-size: auto 326px; }
+#pricing { content-visibility: auto; contain-intrinsic-size: auto 547px; }
+#faq { content-visibility: auto; contain-intrinsic-size: auto 472px; }
+#demo { content-visibility: auto; contain-intrinsic-size: auto 168px; }
+.foot { content-visibility: auto; contain-intrinsic-size: auto 83px; }

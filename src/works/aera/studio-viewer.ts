@@ -1,7 +1,12 @@
 import * as THREE from "three";
 
 import type { FinishId } from "./colors";
-import { createAeraPhone, PHONE_DIM, type AeraPhoneInstance } from "./phone-model";
+import {
+  createAeraPhone,
+  createSharedPhoneTextures,
+  PHONE_DIM,
+  type AeraPhoneInstance,
+} from "./phone-model";
 import { createStudioEnvironment, type StudioTheme } from "./studio-env";
 import { createContactShadowTexture } from "./textures";
 
@@ -122,8 +127,9 @@ export function mountAeraStudioViewer(
   const rig = new THREE.Group();
   scene.add(rig);
 
-  const primaryPhone: AeraPhoneInstance = createAeraPhone(initialFinish);
-  const secondaryPhone: AeraPhoneInstance = createAeraPhone(initialFinish);
+  const sharedTextures = createSharedPhoneTextures();
+  const primaryPhone: AeraPhoneInstance = createAeraPhone(initialFinish, sharedTextures);
+  const secondaryPhone: AeraPhoneInstance = createAeraPhone(initialFinish, sharedTextures);
   rig.add(primaryPhone.group);
   rig.add(secondaryPhone.group);
 
@@ -181,6 +187,20 @@ export function mountAeraStudioViewer(
   let lastX = 0;
   let lastY = 0;
   let reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let visible = true;
+  let disposed = false;
+  let raf = 0;
+  let lastTime = performance.now();
+  const startTime = lastTime;
+
+  const stopLoop = () => {
+    if (raf) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    }
+  };
+
+  let wake = () => {};
 
   const onPointerDown = (e: PointerEvent) => {
     dragging = true;
@@ -189,6 +209,7 @@ export function mountAeraStudioViewer(
     autoSpin = false;
     renderer.domElement.setPointerCapture(e.pointerId);
     renderer.domElement.style.cursor = "grabbing";
+    wake();
   };
 
   const onPointerMove = (e: PointerEvent) => {
@@ -199,6 +220,7 @@ export function mountAeraStudioViewer(
     lastY = e.clientY;
     targetYaw -= dx * 0.0082;
     targetPitch = THREE.MathUtils.clamp(targetPitch + dy * 0.0065, -0.95, 0.95);
+    wake();
   };
 
   const onPointerUp = (e: PointerEvent) => {
@@ -208,11 +230,13 @@ export function mountAeraStudioViewer(
       renderer.domElement.releasePointerCapture(e.pointerId);
     }
     renderer.domElement.style.cursor = "grab";
+    wake();
   };
 
   const onWheel = (e: WheelEvent) => {
     e.preventDefault();
     targetDist = THREE.MathUtils.clamp(targetDist * (1 + e.deltaY * 0.0009), 0.78, 5.8);
+    wake();
   };
 
   renderer.domElement.style.cursor = "grab";
@@ -232,31 +256,32 @@ export function mountAeraStudioViewer(
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
+    wake();
   };
   const ro = new ResizeObserver(resize);
   ro.observe(container);
   resize();
 
-  let visible = true;
   const io = new IntersectionObserver(
     (entries) => {
       visible = entries[0]?.isIntersecting ?? true;
+      if (visible && !document.hidden) wake();
+      else stopLoop();
     },
     { rootMargin: "200px 0px" },
   );
   io.observe(container);
 
-  // ---------- Render Loop ----------
-  let raf = 0;
-  let lastTime = performance.now();
-  const startTime = lastTime;
+  const onVisibilityChange = () => {
+    if (visible && !document.hidden) wake();
+    else stopLoop();
+  };
+  document.addEventListener("visibilitychange", onVisibilityChange);
 
+  // ---------- Render Loop ----------
   const animate = (now: number) => {
-    raf = requestAnimationFrame(animate);
-    if (!visible) {
-      lastTime = now;
-      return;
-    }
+    raf = 0;
+    if (disposed || !visible || document.hidden) return;
     const dt = Math.min((now - lastTime) / 1000, 0.12);
     lastTime = now;
     const elapsed = (now - startTime) / 1000;
@@ -322,12 +347,25 @@ export function mountAeraStudioViewer(
     camera.lookAt(currentLook);
 
     renderer.render(scene, camera);
+
+    if (!reducedMotion || dragging) {
+      raf = requestAnimationFrame(animate);
+    }
   };
-  raf = requestAnimationFrame(animate);
+
+  wake = () => {
+    if (!disposed && visible && !document.hidden && !raf) {
+      lastTime = performance.now();
+      raf = requestAnimationFrame(animate);
+    }
+  };
+
+  wake();
 
   const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   const onMotion = () => {
     reducedMotion = motionQuery.matches;
+    wake();
   };
   motionQuery.addEventListener("change", onMotion);
 
@@ -335,6 +373,7 @@ export function mountAeraStudioViewer(
     setFinish: (finish: FinishId) => {
       primaryPhone.setFinish(finish);
       secondaryPhone.setFinish(finish);
+      wake();
     },
     setPreset: (preset: CameraPreset) => {
       const next = PRESETS[preset];
@@ -343,15 +382,22 @@ export function mountAeraStudioViewer(
       targetPitch = next.pitch;
       targetDist = next.distance;
       targetLook.set(...next.target);
+      wake();
     },
-    setTheme: applyTheme,
+    setTheme: (nextTheme: StudioTheme) => {
+      applyTheme(nextTheme);
+      wake();
+    },
     setAutoSpin: (enabled: boolean) => {
       autoSpin = enabled;
+      wake();
     },
     dispose: () => {
-      cancelAnimationFrame(raf);
+      disposed = true;
+      stopLoop();
       ro.disconnect();
       io.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       motionQuery.removeEventListener("change", onMotion);
       renderer.domElement.removeEventListener("pointerdown", onPointerDown);
       renderer.domElement.removeEventListener("pointermove", onPointerMove);
@@ -360,6 +406,7 @@ export function mountAeraStudioViewer(
       renderer.domElement.removeEventListener("wheel", onWheel);
       primaryPhone.dispose();
       secondaryPhone.dispose();
+      sharedTextures.dispose();
       lightEnv?.dispose();
       darkEnv?.dispose();
       shadowTex.dispose();

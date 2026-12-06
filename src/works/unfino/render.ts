@@ -88,13 +88,16 @@ const withInteractiveRefs = (s: string, openDoc: string | null): string =>
     }),
   );
 
+const ALL_CASES: Case[] = [...CASES, ...BASE_DONE];
+const CASE_BY_ID = new Map<string, Case>(ALL_CASES.map((c) => [c.id, c]));
+
 export function allCases(): Case[] {
-  return [...CASES, ...BASE_DONE];
+  return ALL_CASES;
 }
 
 export function findCase(id: string | null): Case | undefined {
   if (!id) return undefined;
-  return allCases().find((c) => c.id === id);
+  return CASE_BY_ID.get(id);
 }
 
 export function openExceptions(state: AppState): Case[] {

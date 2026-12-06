@@ -5,8 +5,20 @@
  * - Bidirectional evidence-to-breakdown cross-highlighting
  */
 
-export const prefersReducedMotion = (): boolean =>
-  typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let reducedMotionQuery: MediaQueryList | null = null;
+let reducedMotionValue = false;
+
+export const prefersReducedMotion = (): boolean => {
+  if (typeof window === "undefined") return false;
+  if (!reducedMotionQuery) {
+    reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    reducedMotionValue = reducedMotionQuery.matches;
+    reducedMotionQuery.addEventListener("change", () => {
+      reducedMotionValue = reducedMotionQuery!.matches;
+    });
+  }
+  return reducedMotionValue;
+};
 
 export type RollSnapshot = Map<string, { text: string; num: number }>;
 
@@ -100,16 +112,23 @@ export function animateRollValues(root: HTMLElement, prev: RollSnapshot): void {
 export function bindPointerSurface(root: HTMLElement): void {
   if (prefersReducedMotion()) return;
   let activeCard: HTMLElement | null = null;
+  let activeRect: DOMRect | null = null;
   let raf = 0;
   let nextX = 0;
   let nextY = 0;
 
+  const invalidateRect = (): void => {
+    activeRect = null;
+  };
+  window.addEventListener("scroll", invalidateRect, { passive: true });
+  window.addEventListener("resize", invalidateRect, { passive: true });
+
   const commit = (): void => {
     raf = 0;
     if (!activeCard || !activeCard.isConnected) return;
-    const rect = activeCard.getBoundingClientRect();
-    activeCard.style.setProperty("--px", `${(nextX - rect.left).toFixed(1)}px`);
-    activeCard.style.setProperty("--py", `${(nextY - rect.top).toFixed(1)}px`);
+    activeRect ??= activeCard.getBoundingClientRect();
+    activeCard.style.setProperty("--px", `${(nextX - activeRect.left).toFixed(1)}px`);
+    activeCard.style.setProperty("--py", `${(nextY - activeRect.top).toFixed(1)}px`);
   };
 
   root.addEventListener(
@@ -117,12 +136,13 @@ export function bindPointerSurface(root: HTMLElement): void {
     (e) => {
       if (e.pointerType !== "mouse") return;
       const card = (e.target as Element | null)?.closest<HTMLElement>(".flow-card, .panel-card, .vs-stat");
-      if (activeCard && activeCard !== card) {
-        activeCard.classList.remove("is-lit");
+      if (activeCard !== card) {
+        activeCard?.classList.remove("is-lit");
+        activeCard = card ?? null;
+        activeRect = null;
+        activeCard?.classList.add("is-lit");
       }
-      activeCard = card ?? null;
       if (!activeCard) return;
-      activeCard.classList.add("is-lit");
       nextX = e.clientX;
       nextY = e.clientY;
       if (!raf) raf = window.requestAnimationFrame(commit);
@@ -134,6 +154,7 @@ export function bindPointerSurface(root: HTMLElement): void {
     if (activeCard) {
       activeCard.classList.remove("is-lit");
       activeCard = null;
+      activeRect = null;
     }
   });
 }
@@ -145,17 +166,24 @@ export function bindPointerSurface(root: HTMLElement): void {
  */
 export function bindEvidenceThread(root: HTMLElement): void {
   let currentKey: string | null = null;
+  let linkedEls: HTMLElement[] = [];
 
   const apply = (docKey: string | null): void => {
     if (docKey === currentKey) return;
     currentKey = docKey;
-    root.querySelectorAll<HTMLElement>(".is-linked").forEach((el) => el.classList.remove("is-linked"));
+    for (let i = 0; i < linkedEls.length; i++) {
+      linkedEls[i].classList.remove("is-linked");
+    }
+    linkedEls = [];
     if (!docKey) return;
 
     const escaped = CSS.escape(docKey);
-    root
-      .querySelectorAll<HTMLElement>(`[data-part-doc="${escaped}"], [data-doc="${escaped}"]`)
-      .forEach((el) => el.classList.add("is-linked"));
+    const next = root.querySelectorAll<HTMLElement>(`[data-part-doc="${escaped}"], [data-doc="${escaped}"]`);
+    for (let i = 0; i < next.length; i++) {
+      const el = next[i];
+      el.classList.add("is-linked");
+      linkedEls.push(el);
+    }
   };
 
   const docKeyFrom = (target: EventTarget | null): string | null => {

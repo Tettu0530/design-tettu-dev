@@ -657,6 +657,7 @@ export function mountCloserLookStage(
     velPitch = 0;
     renderer.domElement.setPointerCapture(e.pointerId);
     renderer.domElement.style.cursor = "grabbing";
+    wake();
   };
 
   const onPointerMove = (e: PointerEvent) => {
@@ -686,6 +687,7 @@ export function mountCloserLookStage(
     goalPitch = clamp(goalPitch + dPitch, -1.42, 1.42);
     velYaw = lerp(velYaw, dYaw, 0.45);
     velPitch = lerp(velPitch, dPitch, 0.45);
+    wake();
   };
 
   const finishDragAndSnap = (e: PointerEvent) => {
@@ -696,7 +698,10 @@ export function mountCloserLookStage(
       renderer.domElement.releasePointerCapture(e.pointerId);
     } catch {}
 
-    if (!hasMovedEnough) return;
+    if (!hasMovedEnough) {
+      wake();
+      return;
+    }
 
     // Project slight flick momentum forward to choose the most intuitive of the 7 snapped viewpoints
     const projYaw = goalYaw + clamp(velYaw * 7.5, -0.55, 0.55);
@@ -767,6 +772,7 @@ export function mountCloserLookStage(
     } else {
       applySnapTarget(best.id, true, best.sign);
     }
+    wake();
   };
 
   renderer.domElement.addEventListener("pointerdown", onPointerDown);
@@ -794,34 +800,29 @@ export function mountCloserLookStage(
     } else {
       goalDist = currentSnapView === "top" || currentSnapView === "bottom" ? baseSnapDist() * 0.88 : baseSnapDist();
     }
+    wake();
   };
-  resize();
-
-  const ro = new ResizeObserver(resize);
-  ro.observe(container);
 
   let visible = true;
-  const io = new IntersectionObserver(
-    (entries) => {
-      visible = entries[0]?.isIntersecting ?? true;
-    },
-    { rootMargin: "240px 0px" },
-  );
-  io.observe(container);
-
-  const lookTarget = new THREE.Vector3();
   let disposed = false;
   let rafId = 0;
+  let dirty = true;
   let lastNow = performance.now();
   const startNow = lastNow;
+  let lastIslandPaintMs = -Infinity;
+
+  const stopLoop = () => {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  };
+
+  const lookTarget = new THREE.Vector3();
 
   const renderLoop = (now: number) => {
-    if (disposed) return;
-    rafId = requestAnimationFrame(renderLoop);
-    if (!visible || document.hidden) {
-      lastNow = now;
-      return;
-    }
+    rafId = 0;
+    if (disposed || !visible || document.hidden) return;
 
     const dt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
     lastNow = now;
@@ -831,27 +832,34 @@ export function mountCloserLookStage(
     const camDamp = 1 - Math.exp(-dt * (dragging ? 18 : 9.5));
     const islandDamp = 1 - Math.exp(-dt * 7.2);
 
-    curYaw = lerp(curYaw, goalYaw, camDamp);
-    curPitch = lerp(curPitch, goalPitch, camDamp);
-    curDist = lerp(curDist, goalDist, camDamp);
-    curTx = lerp(curTx, goalTx, camDamp);
-    curTy = lerp(curTy, goalTy, camDamp);
-    curTz = lerp(curTz, goalTz, camDamp);
+    const step = (cur: number, goal: number, k: number): number => {
+      if (!dragging && Math.abs(goal - cur) <= 1e-4) return goal;
+      return lerp(cur, goal, k);
+    };
 
-    islandCur = lerp(islandCur, islandGoal, islandDamp);
+    curYaw = step(curYaw, goalYaw, camDamp);
+    curPitch = step(curPitch, goalPitch, camDamp);
+    curDist = step(curDist, goalDist, camDamp);
+    curTx = step(curTx, goalTx, camDamp);
+    curTy = step(curTy, goalTy, camDamp);
+    curTz = step(curTz, goalTz, camDamp);
+    islandCur = step(islandCur, islandGoal, islandDamp);
 
     // Gently ramp bottom fill light when inspecting the underside (USB-C + pentalobe screws)
     const underAmt = clamp((-curPitch - 0.2) / 1.0, 0, 1);
     bottomFill.intensity = lerp(0.32, 1.95, underAmt);
 
     // Subtle animated specular sweep during Durability / Slim / Camera feature spotlights
-    if (activeFeature === "durability" || activeFeature === "slim" || activeFeature === "camera") {
+    const continuousSpotlight =
+      activeFeature === "durability" || activeFeature === "slim" || activeFeature === "camera";
+    if (continuousSpotlight) {
       const sweep = Math.sin(elapsed * 1.15) * 1.4;
       leftRim.position.set(-4.2 + sweep * 0.7, 2.2 + Math.cos(elapsed * 1.15) * 0.6, 2.4);
       scene.environmentRotation.y = Math.sin(elapsed * 0.7) * 0.35;
     } else {
       leftRim.position.set(-4.2, 2.2, 2.4);
-      scene.environmentRotation.y = lerp(scene.environmentRotation.y, 0, camDamp);
+      scene.environmentRotation.y =
+        Math.abs(scene.environmentRotation.y) <= 1e-4 ? 0 : lerp(scene.environmentRotation.y, 0, camDamp);
     }
 
     // Dynamic Island feature animation:
@@ -874,9 +882,12 @@ export function mountCloserLookStage(
       backPhone.group.position.set(0, eBack * 0.326, -0.192);
       backPhone.group.scale.setScalar(lerp(0.915, 0.935, eBack));
 
-      // Repaint morphing Live Activity canvas smoothly (and keep waveform animated while open)
-      if (Math.abs(islandCur - lastPaintedIsland) > 0.002 || islandCur > 0.92) {
+      // Repaint morphing Live Activity canvas smoothly (60fps while morphing, 30fps equalizer while open)
+      const morphChanged = Math.abs(islandCur - lastPaintedIsland) > 0.002;
+      const waveTick = islandCur > 0.92 && now - lastIslandPaintMs >= 33;
+      if (morphChanged || waveTick) {
         lastPaintedIsland = islandCur;
+        lastIslandPaintMs = now;
         paintExpandedIslandCanvas(expandedCtx, expandedCanvas.width, expandedCanvas.height, islandCur, elapsed);
         expandedTex.needsUpdate = true;
       }
@@ -892,7 +903,52 @@ export function mountCloserLookStage(
     camera.lookAt(lookTarget);
 
     renderer.render(scene, camera);
+    dirty = false;
+
+    const springsMoving =
+      curYaw !== goalYaw ||
+      curPitch !== goalPitch ||
+      curDist !== goalDist ||
+      curTx !== goalTx ||
+      curTy !== goalTy ||
+      curTz !== goalTz ||
+      islandCur !== islandGoal ||
+      (!continuousSpotlight && scene.environmentRotation.y !== 0);
+
+    const islandWaveActive = islandActive && islandCur > 0.92;
+    if (dragging || continuousSpotlight || islandWaveActive || springsMoving || dirty) {
+      rafId = requestAnimationFrame(renderLoop);
+    }
   };
+
+  function wake() {
+    dirty = true;
+    if (!disposed && visible && !document.hidden && !rafId) {
+      lastNow = performance.now();
+      rafId = requestAnimationFrame(renderLoop);
+    }
+  }
+
+  resize();
+
+  const ro = new ResizeObserver(resize);
+  ro.observe(container);
+
+  const io = new IntersectionObserver(
+    (entries) => {
+      visible = entries[0]?.isIntersecting ?? true;
+      if (visible && !document.hidden) wake();
+      else stopLoop();
+    },
+    { rootMargin: "40px 0px" },
+  );
+  io.observe(container);
+
+  const onVisibilityChange = () => {
+    if (visible && !document.hidden) wake();
+    else stopLoop();
+  };
+  document.addEventListener("visibilitychange", onVisibilityChange);
 
   renderLoop(performance.now());
 
@@ -902,11 +958,13 @@ export function mountCloserLookStage(
       mainPhone.setFinish(finish);
       midPhone.setFinish(finish);
       backPhone.setFinish(finish);
+      wake();
     },
     setSnapView: (view) => {
       activeFeature = null;
       islandGoal = 0;
       applySnapTarget(view, true, 1);
+      wake();
     },
     setActiveFeature: (feature) => {
       if (feature === activeFeature) return;
@@ -914,6 +972,7 @@ export function mountCloserLookStage(
       if (!feature) {
         islandGoal = 0;
         if (!dragging) applySnapTarget(currentSnapView, false, 1);
+        wake();
         return;
       }
       const fp = featurePoseFor(feature);
@@ -924,12 +983,14 @@ export function mountCloserLookStage(
       goalTy = fp.ty;
       goalTz = fp.tz;
       islandGoal = feature === "island" ? 1 : 0;
+      wake();
     },
     dispose: () => {
       disposed = true;
-      cancelAnimationFrame(rafId);
+      stopLoop();
       ro.disconnect();
       io.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       renderer.domElement.removeEventListener("pointerdown", onPointerDown);
       renderer.domElement.removeEventListener("pointermove", onPointerMove);
       renderer.domElement.removeEventListener("pointerup", finishDragAndSnap);

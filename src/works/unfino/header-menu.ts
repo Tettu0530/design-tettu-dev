@@ -16,7 +16,8 @@ if (header) {
   const viewport = header.querySelector<HTMLElement>("[data-mega-viewport]");
   const panels = [...header.querySelectorAll<HTMLElement>("[data-mega-panel]")];
 
-  const reduced = (): boolean => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const reduced = (): boolean => reducedMotionQuery.matches;
 
   let activeIdx: number | null = null;
   let closeTimer: number | null = null;
@@ -237,12 +238,16 @@ if (header) {
     }
   });
 
-  window.addEventListener("resize", () => {
-    if (activeIdx !== null) {
-      const panel = panels[activeIdx];
-      const trigger = triggers[activeIdx];
-      if (panel) syncHeight(panel);
-      if (trigger) movePillTo(trigger);
-    }
-  });
+  window.addEventListener(
+    "resize",
+    () => {
+      if (activeIdx !== null) {
+        const panel = panels[activeIdx];
+        const trigger = triggers[activeIdx];
+        if (panel) syncHeight(panel);
+        if (trigger) movePillTo(trigger);
+      }
+    },
+    { passive: true },
+  );
 }
