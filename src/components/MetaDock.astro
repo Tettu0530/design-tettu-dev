@@ -15,7 +15,7 @@ interface Props {
 const { currentSlug, tone = "dark" } = Astro.props;
 ---
 
-<MetaDockIsland client:load currentSlug={currentSlug} tone={tone} />
+<MetaDockIsland client:idle currentSlug={currentSlug} tone={tone} />
 
 <style is:global>
   .dtd-dock {

@@ -1,4 +1,4 @@
-import { SITE } from "../works";
+import { SITE } from "../works-meta";
 import { GlassCard } from "./liquid-glass/glass-card";
 
 export function NotFoundCard() {

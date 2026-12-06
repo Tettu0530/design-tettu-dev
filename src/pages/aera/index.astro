@@ -1,8 +1,75 @@
 ---
+import { getImage } from "astro:assets";
 import Work from "../../layouts/Work.astro";
 import "../../works/aera/style.css";
 import favicon from "../../works/aera/assets/favicon.svg?url";
-import AeraPage from "../../works/aera/AeraPage";
+import aeraA1Die from "../../works/aera/assets/aera-a1-die.jpg";
+import apertureScene from "../../works/aera/assets/aperture-scene.jpg";
+import ctrlNight from "../../works/aera/assets/ctrl-night.jpg";
+import ctrlPortrait from "../../works/aera/assets/ctrl-portrait.jpg";
+import ctrlStilllife from "../../works/aera/assets/ctrl-stilllife.jpg";
+import hlCameraMacro from "../../works/aera/assets/hl-camera-macro.png";
+import hlDisplayIsland from "../../works/aera/assets/hl-display-island.png";
+import hlFourFinishes from "../../works/aera/assets/hl-four-finishes.png";
+import hlSideEdge from "../../works/aera/assets/hl-side-edge.png";
+import hlTitaniumBack from "../../works/aera/assets/hl-titanium-back.png";
+import vaporStudio from "../../works/aera/assets/vapor-studio.jpg";
+import AeraPage, { type AeraImages } from "../../works/aera/AeraPage";
+
+const toWebp = async (src: ImageMetadata, maxWidth: number) =>
+  (
+    await getImage({
+      src,
+      width: Math.min(src.width, maxWidth),
+      format: "webp",
+      quality: 84,
+    })
+  ).src;
+
+const [
+  aeraA1DieUrl,
+  apertureSceneUrl,
+  ctrlNightUrl,
+  ctrlPortraitUrl,
+  ctrlStilllifeUrl,
+  hlCameraMacroUrl,
+  hlDisplayIslandUrl,
+  hlFourFinishesUrl,
+  hlSideEdgeUrl,
+  hlTitaniumBackUrl,
+  vaporStudioUrl,
+] = await Promise.all([
+  toWebp(aeraA1Die, 1600),
+  toWebp(apertureScene, 1440),
+  toWebp(ctrlNight, 1200),
+  toWebp(ctrlPortrait, 1200),
+  toWebp(ctrlStilllife, 1200),
+  toWebp(hlCameraMacro, 1920),
+  toWebp(hlDisplayIsland, 1600),
+  toWebp(hlFourFinishes, 1600),
+  toWebp(hlSideEdge, 1600),
+  toWebp(hlTitaniumBack, 1600),
+  toWebp(vaporStudio, 1600),
+]);
+
+const aeraImages: AeraImages = {
+  aeraA1DieUrl,
+  apertureSceneUrl,
+  vaporStudioUrl,
+  hlCameraMacroUrl,
+  highlights: {
+    "camera-macro": hlCameraMacroUrl,
+    "four-finishes": hlFourFinishesUrl,
+    "side-edge": hlSideEdgeUrl,
+    "display-island": hlDisplayIslandUrl,
+    "titanium-back": hlTitaniumBackUrl,
+  },
+  controls: {
+    stilllife: ctrlStilllifeUrl,
+    portrait: ctrlPortraitUrl,
+    night: ctrlNightUrl,
+  },
+};
 ---
 
 <Work
@@ -15,5 +82,5 @@ import AeraPage from "../../works/aera/AeraPage";
   icon={favicon}
 >
   <a class="aera-skip" href="#main">メインコンテンツへスキップ</a>
-  <AeraPage client:load />
+  <AeraPage client:load images={aeraImages} />
 </Work>

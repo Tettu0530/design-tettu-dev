@@ -56,11 +56,14 @@ function drawTrackedText(
  * - G: thin glyph rim stroke for liquid-glass edge catchlight
  * - B: wide soft outer halo for live chrome bloom
  */
+let cachedWordmarkMask: HTMLCanvasElement | null = null;
+
 function buildWordmarkMaskCanvas(): HTMLCanvasElement {
+  if (cachedWordmarkMask) return cachedWordmarkMask;
   const fillCanvas = document.createElement("canvas");
   fillCanvas.width = MASK_W;
   fillCanvas.height = MASK_H;
-  const fctx = fillCanvas.getContext("2d")!;
+  const fctx = fillCanvas.getContext("2d", { willReadFrequently: true })!;
 
   const fontSize = Math.round(372 * (MASK_W / 1200));
   const baselineY = Math.round(358 * (MASK_H / 440));
@@ -77,7 +80,7 @@ function buildWordmarkMaskCanvas(): HTMLCanvasElement {
   const strokeCanvas = document.createElement("canvas");
   strokeCanvas.width = MASK_W;
   strokeCanvas.height = MASK_H;
-  const sctx = strokeCanvas.getContext("2d")!;
+  const sctx = strokeCanvas.getContext("2d", { willReadFrequently: true })!;
   sctx.clearRect(0, 0, MASK_W, MASK_H);
   sctx.font = font;
   sctx.textAlign = "left";
@@ -91,7 +94,7 @@ function buildWordmarkMaskCanvas(): HTMLCanvasElement {
   const glowCanvas = document.createElement("canvas");
   glowCanvas.width = MASK_W;
   glowCanvas.height = MASK_H;
-  const gctx = glowCanvas.getContext("2d")!;
+  const gctx = glowCanvas.getContext("2d", { willReadFrequently: true })!;
   gctx.clearRect(0, 0, MASK_W, MASK_H);
   gctx.filter = "blur(32px)";
   gctx.drawImage(fillCanvas, 0, 0);
@@ -119,6 +122,11 @@ function buildWordmarkMaskCanvas(): HTMLCanvasElement {
     dst[i + 3] = 255;
   }
   octx.putImageData(packed, 0, 0);
+  // Release temporary scratch canvas backing stores immediately.
+  fillCanvas.width = fillCanvas.height = 0;
+  strokeCanvas.width = strokeCanvas.height = 0;
+  glowCanvas.width = glowCanvas.height = 0;
+  cachedWordmarkMask = out;
   return out;
 }
 

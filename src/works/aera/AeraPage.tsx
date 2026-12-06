@@ -2,17 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
-import aeraA1DieUrl from "./assets/aera-a1-die.jpg?url";
-import apertureSceneUrl from "./assets/aperture-scene.jpg?url";
-import ctrlNightUrl from "./assets/ctrl-night.jpg?url";
-import ctrlPortraitUrl from "./assets/ctrl-portrait.jpg?url";
-import ctrlStilllifeUrl from "./assets/ctrl-stilllife.jpg?url";
-import hlCameraMacroUrl from "./assets/hl-camera-macro.png?url";
-import hlDisplayIslandUrl from "./assets/hl-display-island.png?url";
-import hlFourFinishesUrl from "./assets/hl-four-finishes.png?url";
-import hlSideEdgeUrl from "./assets/hl-side-edge.png?url";
-import hlTitaniumBackUrl from "./assets/hl-titanium-back.png?url";
-import vaporStudioUrl from "./assets/vapor-studio.jpg?url";
 import { FINISHES, FINISH_MAP, type FinishId } from "./colors";
 import {
   APERTURE_MODES,
@@ -36,25 +25,23 @@ import {
   type SnapViewId,
 } from "./closer-look-stage";
 
+export interface AeraImages {
+  aeraA1DieUrl: string;
+  apertureSceneUrl: string;
+  vaporStudioUrl: string;
+  hlCameraMacroUrl: string;
+  highlights: Record<string, string>;
+  controls: Record<string, string>;
+}
+
 const SNAP_VIEWS: readonly SnapViewId[] = ["angled", "front", "back", "left", "right", "top", "bottom"];
-
-const HIGHLIGHT_IMAGES: Record<string, string> = {
-  "camera-macro": hlCameraMacroUrl,
-  "four-finishes": hlFourFinishesUrl,
-  "side-edge": hlSideEdgeUrl,
-  "display-island": hlDisplayIslandUrl,
-  "titanium-back": hlTitaniumBackUrl,
-};
-
-const CONTROL_IMAGES: Record<string, string> = {
-  stilllife: ctrlStilllifeUrl,
-  portrait: ctrlPortraitUrl,
-  night: ctrlNightUrl,
-};
 
 const HIGHLIGHT_AUTOPLAY_MS = 6500;
 
-export default function AeraPage() {
+export default function AeraPage({ images }: { images: AeraImages }) {
+  const { aeraA1DieUrl, apertureSceneUrl, vaporStudioUrl, hlCameraMacroUrl } = images;
+  const HIGHLIGHT_IMAGES = images.highlights;
+  const CONTROL_IMAGES = images.controls;
   const [lang, setLang] = useState<Lang>("ja");
   const [finish, setFinish] = useState<FinishId>("deep-slate");
   const [floatingNavVisible, setFloatingNavVisible] = useState(false);
@@ -547,7 +534,8 @@ export default function AeraPage() {
                   src={HIGHLIGHT_IMAGES[item.id]}
                   alt={item.tag}
                   className="aera-hl-media"
-                  loading="eager"
+                  loading="lazy"
+                  decoding="async"
                 />
                 {item.id === "camera-macro" && (
                   <div ref={hlCameraCanvasRef} className="aera-hl-live-canvas" aria-hidden="true" />
@@ -803,6 +791,8 @@ export default function AeraPage() {
               src={hlCameraMacroUrl}
               alt=""
               className="aera-cam-bleed-img"
+              loading="lazy"
+              decoding="async"
               aria-hidden="true"
             />
             <div className="aera-cam-bleed-vignette" aria-hidden="true" />
@@ -826,6 +816,8 @@ export default function AeraPage() {
                   src={apertureSceneUrl}
                   alt="Variable aperture studio portrait"
                   className="aera-aperture-photo"
+                  loading="lazy"
+                  decoding="async"
                   style={{
                     transform: `scale(${currentAperture.scale})`,
                     filter: `brightness(${currentAperture.brightness}) contrast(${currentAperture.contrast})`,
@@ -877,6 +869,7 @@ export default function AeraPage() {
                       alt={card.strong}
                       className="aera-ctrl-media"
                       loading="lazy"
+                      decoding="async"
                     />
 
                     {/* Authentic Apple floating camera UI indicators */}
@@ -970,6 +963,7 @@ export default function AeraPage() {
               alt="Aera A1 2nm Silicon Die Macro"
               className="aera-silicon-die-img"
               loading="lazy"
+              decoding="async"
             />
             <div className="aera-silicon-fade" aria-hidden="true" />
           </div>
@@ -1028,6 +1022,7 @@ export default function AeraPage() {
               alt="Aera 1 running pro audio studio with ultra-thin vapor cooling"
               className="aera-vapor-img"
               loading="lazy"
+              decoding="async"
             />
           </div>
 
@@ -1141,7 +1136,7 @@ export default function AeraPage() {
           </div>
 
           <div className="aera-upgrade-crown" aria-hidden="true">
-            <img src={hlDisplayIslandUrl} alt="" loading="lazy" />
+            <img src={HIGHLIGHT_IMAGES["display-island"]} alt="" loading="lazy" decoding="async" />
           </div>
         </section>
 

@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
 import { applyLiquidGlassTuning } from "../lib/liquid-glass-tuning";
-import { SITE } from "../works";
+import { SITE } from "../works-meta";
 import { GlassLayer, type GlassOptics } from "./liquid-glass/glass-layer";
 
 applyLiquidGlassTuning();
@@ -19,18 +19,11 @@ const HEADER_OPTICS: GlassOptics = {
 };
 
 export function SiteHeader({ isHome = false }: SiteHeaderProps) {
-  const [overAura, setOverAura] = useState(isHome);
-
   useEffect(() => {
     applyLiquidGlassTuning();
-    if (!isHome) return;
-    const sync = () => setOverAura(window.scrollY < 560);
-    sync();
-    window.addEventListener("scroll", sync, { passive: true });
-    return () => window.removeEventListener("scroll", sync);
-  }, [isHome]);
+  }, []);
 
-  const live = isHome && overAura;
+  const live = isHome ? "event" : false;
   const tint = isHome ? 0.34 : 0.6;
   const optics = isHome ? HEADER_OPTICS : undefined;
 

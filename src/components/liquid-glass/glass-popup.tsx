@@ -835,8 +835,8 @@ function createMorph(
               const b = el.getBoundingClientRect()
               return b.width > 0 && b.height > 0 && b.right > region.left && b.left < region.right && b.bottom > region.top && b.top < region.bottom
             })
-          // Never re-read the page mid-flight: that would drop frames.
-          const again = !!page.ctx && (page.stale || (key !== page.key && !rides) || (!moving && now - page.at > 120))
+          // Never re-read the page mid-flight or on light-only frames: only when stale or moved/resized.
+          const again = !!page.ctx && (page.stale || (key !== page.key && !rides))
           if (page.ctx && again) {
             page.stale = false
             page.key = key
@@ -1325,9 +1325,16 @@ function createMorph(
     ro.observe(el)
     // A scroll changes what lies behind, never the glass: colours and sizes are not read again.
     const onScroll = () => {
-      if (triggerView) triggerView.repaint = true
-      if (panelView) panelView.repaint = true
-      e.wake()
+      let woke = false
+      if (triggerView?.visible) {
+        triggerView.repaint = true
+        woke = true
+      }
+      if (panelView?.visible) {
+        panelView.repaint = true
+        woke = true
+      }
+      if (woke) e.wake()
     }
     const onBackdrop = (ev: Event) => {
       if (!liveBackdrop) return
@@ -1341,10 +1348,12 @@ function createMorph(
       if (moving) return
       let woke = false
       if (triggerView?.visible) {
+        page.stale = true
         triggerView.repaint = true
         woke = true
       }
       if (panelView?.visible) {
+        if (panelPage) panelPage.stale = true
         panelView.repaint = true
         woke = true
       }

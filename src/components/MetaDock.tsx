@@ -1,5 +1,5 @@
 import { applyLiquidGlassTuning } from "../lib/liquid-glass-tuning";
-import { SITE, works } from "../works";
+import { SITE, worksMeta as works } from "../works-meta";
 import {
   GlassPopover,
   GlassPopoverContent,

@@ -4,7 +4,8 @@ import { GLASS_BACKDROP_EVENT } from "../lib/liquid-glass-tuning";
 
 const CANVAS_W = 480;
 const CANVAS_H = 192;
-const NOTIFY_EVERY_MS = 135;
+const DRAW_EVERY_MS = 38;
+const NOTIFY_EVERY_MS = 150;
 
 type BlobSpec = {
   /** Base horizontal center (0–1). */
@@ -37,7 +38,16 @@ const BLOBS: readonly BlobSpec[] = [
   { cx: 0.7, cy: 0.42, rx: 0.34, ry: 0.56, hue: 28, sat: 86, light: 64, alpha: 0.1, layer: "b" },
 ];
 
-function drawAura(ctx: CanvasRenderingContext2D, elapsedSec: number) {
+function createFadeGradient(ctx: CanvasRenderingContext2D) {
+  const fade = ctx.createLinearGradient(0, 0, 0, CANVAS_H);
+  fade.addColorStop(0, "rgba(0, 0, 0, 1)");
+  fade.addColorStop(0.54, "rgba(0, 0, 0, 0.94)");
+  fade.addColorStop(0.8, "rgba(0, 0, 0, 0.34)");
+  fade.addColorStop(1, "rgba(0, 0, 0, 0)");
+  return fade;
+}
+
+function drawAura(ctx: CanvasRenderingContext2D, elapsedSec: number, fade: CanvasGradient) {
   ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
 
   // Layer A: 16s clockwise hue cycle + gentle horizontal/vertical drift.
@@ -77,11 +87,6 @@ function drawAura(ctx: CanvasRenderingContext2D, elapsedSec: number) {
   // Bake smooth vertical fade-out directly into canvas alpha so dom-snapshot sees it cleanly
   // without relying on CSS mask-image (which dom-snapshot ignores).
   ctx.globalCompositeOperation = "destination-in";
-  const fade = ctx.createLinearGradient(0, 0, 0, CANVAS_H);
-  fade.addColorStop(0, "rgba(0, 0, 0, 1)");
-  fade.addColorStop(0.54, "rgba(0, 0, 0, 0.94)");
-  fade.addColorStop(0.8, "rgba(0, 0, 0, 0.34)");
-  fade.addColorStop(1, "rgba(0, 0, 0, 0)");
   ctx.fillStyle = fade;
   ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
   ctx.globalCompositeOperation = "source-over";
@@ -106,13 +111,15 @@ export function RgbAuraBackdrop() {
     if (!canvas || !ctx) return;
 
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const fade = createFadeGradient(ctx);
     let raf = 0;
     let visible = true;
     let start = performance.now();
+    let lastDraw = 0;
     let lastNotify = 0;
 
     // Paint initial frame synchronously on mount so glass lenses can refract immediately.
-    drawAura(ctx, 0);
+    drawAura(ctx, 0, fade);
     notifyGlass(true);
     // Re-notify once on the next frame for any sibling Astro islands that hydrate slightly after.
     const initRaf = requestAnimationFrame(() => notifyGlass(true));
@@ -127,11 +134,14 @@ export function RgbAuraBackdrop() {
     const tick = (now: number) => {
       raf = 0;
       if (motion.matches || !visible || document.hidden) return;
-      const elapsedSec = (now - start) / 1000;
-      drawAura(ctx, elapsedSec);
-      if (now - lastNotify >= NOTIFY_EVERY_MS) {
-        lastNotify = now;
-        notifyGlass(false);
+      if (now - lastDraw >= DRAW_EVERY_MS) {
+        lastDraw = now;
+        const elapsedSec = (now - start) / 1000;
+        drawAura(ctx, elapsedSec, fade);
+        if (now - lastNotify >= NOTIFY_EVERY_MS) {
+          lastNotify = now;
+          notifyGlass(false);
+        }
       }
       raf = requestAnimationFrame(tick);
     };
@@ -140,7 +150,7 @@ export function RgbAuraBackdrop() {
       if (motion.matches || !visible || document.hidden) {
         stop();
         if (motion.matches) {
-          drawAura(ctx, 0);
+          drawAura(ctx, 0, fade);
           notifyGlass(true);
         }
         return;

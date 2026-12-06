@@ -1547,8 +1547,6 @@ function createEngine(): GlassEngine | null {
   gl.activeTexture(gl.TEXTURE3)
   gl.bindTexture(gl.TEXTURE_2D, blank.front)
   gl.activeTexture(gl.TEXTURE0)
-  /** The page behind a still lens is read again this often while only the light moves (ms). */
-  const REPAINT_EVERY = 120
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
   gl.uniform1i(gl.getUniformLocation(program, 'uBack'), 0)
@@ -1565,7 +1563,7 @@ function createEngine(): GlassEngine | null {
    * most, and by more than 1 on fewer than one pixel in a thousand. A blob with a glass of its own (a surface that opens)
    * frosts by a different amount at every point, and keeps the one pass too.
    */
-  const FROST_PASS = { area: 150_000, sigma: 5, texel: 2.5, most: 3 }
+  const FROST_PASS = { area: 48_000, sigma: 5, texel: 2.5, most: 3 }
   gl.uniform1i(gl.getUniformLocation(program, 'uFrostPic'), 3)
   const frostPassAt = gl.getUniformLocation(program, 'uFrostPass')
   /** What uFrostPass.x holds now. */
@@ -1629,32 +1627,81 @@ function createEngine(): GlassEngine | null {
       else gl.uniform4f(to, a, b, c, d)
     }
   }
-  /** What a view's canvas shows now: its uniforms (empty = nothing usable) and its CSS box. */
-  const shown = new WeakMap<GlassView, { sent: number[]; box: string }>()
+  /** What a view's canvas shows now: its uniforms (empty = nothing usable), its CSS box, and whether cursor light affects it. */
+  const shown = new WeakMap<GlassView, { sent: number[]; box: string; cursorLight: boolean }>()
 
   const views = new Set<GlassView>()
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
   let dead = false
 
-  // Colour resolving: paint any CSS colour into a 1×1 canvas and read it back.
+  // Colour resolving: parse common CSS colours in pure JS first, falling back to a 1×1 canvas probe for custom properties / oklch / lab / etc.
   const probeCanvas = document.createElement('canvas')
   probeCanvas.width = probeCanvas.height = 1
   const probe = probeCanvas.getContext('2d', { willReadFrequently: true })
   // A colour that means the same on every page and in every theme is resolved once: a scroll
   // or a hover asks for the same few again and again, and asking touches the DOM.
   const ABSOLUTE = /^(?:#[0-9a-f]{3,8}|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^()]*\)|black|white|transparent)$/i
+  const RGB_RE = /^rgba?\(\s*([\d.]+)(%?)\s*[,\s]\s*([\d.]+)(%?)\s*[,\s]\s*([\d.]+)(%?)(?:\s*[,/]\s*([\d.]+)(%?))?\s*\)$/i
+  const HEX_RE = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i
   const resolved = new Map<string, Rgba>()
+  const parseDirectColor = (raw: string): Rgba | null => {
+    const s = raw.trim().toLowerCase()
+    if (s === 'transparent') return [0, 0, 0, 0]
+    if (s === 'black') return [0, 0, 0, 1]
+    if (s === 'white') return [1, 1, 1, 1]
+    const hex = HEX_RE.exec(s)
+    if (hex) {
+      const h = hex[1]
+      if (h.length === 3 || h.length === 4) {
+        const r = parseInt(h[0] + h[0], 16) / 255
+        const g = parseInt(h[1] + h[1], 16) / 255
+        const b = parseInt(h[2] + h[2], 16) / 255
+        const a = h.length === 4 ? parseInt(h[3] + h[3], 16) / 255 : 1
+        return [r, g, b, a]
+      }
+      const r = parseInt(h.slice(0, 2), 16) / 255
+      const g = parseInt(h.slice(2, 4), 16) / 255
+      const b = parseInt(h.slice(4, 6), 16) / 255
+      const a = h.length === 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1
+      return [r, g, b, a]
+    }
+    const rgb = RGB_RE.exec(s)
+    if (rgb) {
+      const r = clamp(rgb[2] ? Number(rgb[1]) / 100 : Number(rgb[1]) / 255)
+      const g = clamp(rgb[4] ? Number(rgb[3]) / 100 : Number(rgb[3]) / 255)
+      const b = clamp(rgb[6] ? Number(rgb[5]) / 100 : Number(rgb[5]) / 255)
+      const a = rgb[7] !== undefined ? clamp(rgb[8] ? Number(rgb[7]) / 100 : Number(rgb[7])) : 1
+      return [r, g, b, a]
+    }
+    return null
+  }
   const resolveColor = (css: string): Rgba => {
-    if (!probe) return [1, 1, 1, 1]
     const fixed = ABSOLUTE.test(css) && !/currentcolor/i.test(css)
     const known = fixed ? resolved.get(css) : undefined
     if (known) return [known[0], known[1], known[2], known[3]]
+    const direct = parseDirectColor(css)
+    if (direct) {
+      if (fixed) {
+        if (resolved.size > 400) resolved.clear()
+        resolved.set(css, direct)
+      }
+      return [direct[0], direct[1], direct[2], direct[3]]
+    }
+    if (!probe) return [1, 1, 1, 1]
     const span = document.createElement('span')
     span.style.color = css
     // Measured on <body>, never inside a host whose children are observed.
     document.body.appendChild(span)
     const computed = getComputedStyle(span).color
     span.remove()
+    const computedDirect = parseDirectColor(computed)
+    if (computedDirect) {
+      if (fixed) {
+        if (resolved.size > 400) resolved.clear()
+        resolved.set(css, computedDirect)
+      }
+      return [computedDirect[0], computedDirect[1], computedDirect[2], computedDirect[3]]
+    }
     probe.clearRect(0, 0, 1, 1)
     probe.fillStyle = computed
     probe.fillRect(0, 0, 1, 1)
@@ -2040,14 +2087,17 @@ function createEngine(): GlassEngine | null {
     shownButtons = showing
     const changed = new Set<GlassView>()
     const regrouped = new Set<GlassView>()
+    if (pool.length < 2 && nears.size === 0 && (pool.length === 0 || !pool[0].v.near)) return { changed, regrouped }
     const melted = new Set<GlassView>()
     for (const a of pool) {
       const found: { b: Melt; gap: number; k: number; join: number }[] = []
       for (const b of pool) {
-        if (b === a || a.host.contains(b.host) || b.host.contains(a.host)) continue
+        if (b === a) continue
         const soft = cohesionSoftness(Math.min(a.rest, b.rest))
         if (soft <= 0) continue
         const gap = Math.max(Math.abs(b.x - a.x) - a.hx - b.hx, Math.abs(b.y - a.y) - a.hy - b.hy)
+        if (gap >= soft) continue
+        if (a.host.contains(b.host) || b.host.contains(a.host)) continue
         // The bridge eases in as they near each other: none at `soft` apart, all of it at half that.
         const k = soft * (1 - smooth(0.5, 1, gap / soft))
         // Joined from the moment the bridge forms (half of `soft` apart), fully once it has some body
@@ -2085,12 +2135,13 @@ function createEngine(): GlassEngine | null {
   const draw = (v: GlassView, refresh: boolean, repaint: boolean, read?: GlassLens | null) => {
     const m = read !== undefined ? read : v.lens(refresh)
     let on = shown.get(v)
-    if (!on) shown.set(v, (on = { sent: [], box: '' }))
+    if (!on) shown.set(v, (on = { sent: [], box: '', cursorLight: true }))
     if (!m || m.width < 2 || m.height < 2) {
       v.ctx.clearRect(0, 0, v.canvas.width, v.canvas.height)
       on.sent.length = 0
       return
     }
+    on.cursorLight = m.cursorLight
     // The canvas's box is written only when it changes.
     const box = `${m.left}|${m.top}|${m.width}|${m.height}`
     if (box !== on.box) {
@@ -2127,7 +2178,8 @@ function createEngine(): GlassEngine | null {
       if (!p) painted.set(v, (p = { back: { tex: null, w: 0, h: 0 }, front: { tex: null, w: 0, h: 0 }, w: 0, h: 0, skip: 0, at: 0 }))
       const now = performance.now()
       const sized = p.w === devW && p.h === devH && p.skip === skip
-      fresh = !repaint && sized && now - p.at < REPAINT_EVERY
+      // Light-only frames (`!repaint`) reuse the existing backdrop texture without re-walking the DOM.
+      fresh = !repaint && sized
       if (!fresh) {
         // The page's picture, smaller where the frost never reads it at full size (BACK_SKIP),
         // and fitted to its canvas, so that it covers the glass's canvas exactly as before.
@@ -2406,16 +2458,27 @@ function createEngine(): GlassEngine | null {
       frostPassHeld = 0
     }
     gl.drawArrays(gl.TRIANGLES, 0, 3)
-    v.ctx.clearRect(0, 0, devW, devH)
+    v.ctx.globalCompositeOperation = 'copy'
     v.ctx.drawImage(glCanvas, 0, glCanvas.height - devH, devW, devH, 0, 0, devW, devH)
     v.drawn?.()
   }
 
   let raf = 0
   let last = 0
+  const hasCursorLitVisible = () => {
+    for (const v of views) {
+      if (!v.visible) continue
+      const on = shown.get(v)
+      if (!on || on.cursorLight) return true
+    }
+    return false
+  }
   const frame = (now: number) => {
     raf = 0
-    if (dead) return
+    if (dead || document.hidden) {
+      last = 0
+      return
+    }
     const dt = last ? Math.min((now - last) / 1000, 1 / 30) : 1 / 60
     last = now
     const still = reduced.matches
@@ -2425,7 +2488,7 @@ function createEngine(): GlassEngine | null {
     if (Math.abs(pointer.mix - target) < 0.002) pointer.mix = target
     const relight = pointer.moved || pointer.mix !== before
     pointer.moved = false
-    let running = pointer.mix !== target
+    let running = pointer.mix !== target && hasCursorLitVisible()
     busy = ranLast || running
     // Buttons melt into each other (COHESION): they are drawn after the rest, once every one has
     // been measured, so each melts into the others as they are on this frame.
@@ -2454,7 +2517,9 @@ function createEngine(): GlassEngine | null {
       if (melts && v.visible !== shownButtons.has(v)) regroup = true
       if (!v.visible) continue
       const again = v.repaint === true
-      if (moving || glowing || v.dirty || again || relight) {
+      const on = shown.get(v)
+      const needsRelight = relight && (beam.id !== -1 || !on || on.cursorLight)
+      if (moving || glowing || v.dirty || again || needsRelight) {
         const refresh = v.dirty
         v.dirty = false
         v.repaint = false
@@ -2500,12 +2565,18 @@ function createEngine(): GlassEngine | null {
     }
   }
   const wake = () => {
-    if (!raf && !dead) raf = requestAnimationFrame(frame)
+    if (!raf && !dead && !document.hidden) raf = requestAnimationFrame(frame)
   }
   const invalidateAll = () => {
     for (const v of views) v.dirty = true
     wake()
   }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !dead) {
+      last = 0
+      wake()
+    }
+  })
 
   window.addEventListener(
     'pointermove',
@@ -2515,14 +2586,14 @@ function createEngine(): GlassEngine | null {
       pointer.y = e.clientY
       pointer.active = true
       pointer.moved = true
-      wake()
+      if (hasCursorLitVisible()) wake()
     },
     { passive: true },
   )
   document.documentElement.addEventListener('pointerleave', () => {
     pointer.active = false
     pointer.moved = true
-    wake()
+    if (pointer.mix > 0 || hasCursorLitVisible()) wake()
   })
   // Pull (PULL): a press holds the innermost glass under it that asks to be pulled, and it is
   // followed over the whole window until it lets go.

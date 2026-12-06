@@ -818,7 +818,7 @@ export function mountCloserLookStage(
   const renderLoop = (now: number) => {
     if (disposed) return;
     rafId = requestAnimationFrame(renderLoop);
-    if (!visible) {
+    if (!visible || document.hidden) {
       lastNow = now;
       return;
     }

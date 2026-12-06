@@ -62,6 +62,8 @@ function placeOf(position: string, freeX: number, freeY: number): [number, numbe
 
 const verdicts = new WeakMap<Drawable, { key: string; ok: boolean }>()
 
+let cleanProbe: CanvasRenderingContext2D | null | undefined
+
 /**
  * Is this source safe to draw? One image without CORS (or an SVG, in some browsers)
  * taints the whole canvas and WebGL can then no longer read it, so each source is
@@ -72,16 +74,21 @@ function isClean(source: Drawable, key = '') {
   if (known && known.key === key) return known.ok
   let ok = false
   try {
-    const probe = document.createElement('canvas')
-    probe.width = probe.height = 1
-    const ctx = probe.getContext('2d', { willReadFrequently: true })
-    if (ctx) {
-      ctx.drawImage(source, 0, 0, 1, 1)
-      ctx.getImageData(0, 0, 1, 1)
+    if (cleanProbe === undefined) {
+      const probe = document.createElement('canvas')
+      probe.width = probe.height = 1
+      cleanProbe = probe.getContext('2d', { willReadFrequently: true })
+    }
+    if (cleanProbe) {
+      cleanProbe.clearRect(0, 0, 1, 1)
+      cleanProbe.drawImage(source, 0, 0, 1, 1)
+      cleanProbe.getImageData(0, 0, 1, 1)
       ok = true
     }
   } catch {
     // SecurityError: another origin without CORS. InvalidStateError: a broken image.
+    // A tainted probe canvas stays tainted forever, so discard it for subsequent checks.
+    cleanProbe = undefined
   }
   verdicts.set(source, { key, ok })
   return ok
@@ -463,6 +470,8 @@ function paintBackgrounds(ctx: CanvasRenderingContext2D, style: CSSStyleDeclarat
 
 // ── Text and backdrop blur ───────────────────────────────────────────────────
 
+const fontMetricsCache = new Map<string, { ascent: number; descent: number; space: number }>()
+
 /** Draws one text node line by line, where the page laid it out and in its own font. */
 function drawText(
   ctx: CanvasRenderingContext2D,
@@ -478,9 +487,18 @@ function drawText(
   let text = raw.replace(/\s+/g, ' ').trim()
   if (!text) return
   range.selectNodeContents(node)
-  const lines = [...range.getClientRects()].filter((rect) => rect.width > 0.5)
+  const rectList = range.getClientRects()
+  const lines: DOMRect[] = []
+  let anyVisible = false
+  for (let i = 0; i < rectList.length; i++) {
+    const rect = rectList[i]
+    if (rect.width > 0.5) {
+      lines.push(rect)
+      if (!anyVisible && isVisible(rect)) anyVisible = true
+    }
+  }
   // No line of it shows: its font is not set up and nothing is measured.
-  if (!lines.some(isVisible)) return
+  if (!anyVisible) return
   // The page shows the transformed text. Upper and lower case follow the page's
   // language (Turkish i → İ); browsers capitalise without it.
   const transform = style.textTransform
@@ -488,20 +506,39 @@ function drawText(
   else if (transform === 'lowercase') text = text.toLocaleLowerCase(lang)
   else if (transform === 'capitalize') text = text.replace(/(^|\s)(\S)/g, (_, gap: string, letter: string) => gap + letter.toUpperCase())
   const rtl = style.direction === 'rtl'
-  ctx.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
-  if ('letterSpacing' in ctx) ctx.letterSpacing = style.letterSpacing === 'normal' ? '0px' : style.letterSpacing
+  const font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+  const ls = style.letterSpacing === 'normal' ? '0px' : style.letterSpacing
+  ctx.font = font
+  if ('letterSpacing' in ctx) ctx.letterSpacing = ls
   ctx.direction = rtl ? 'rtl' : 'ltr'
   ctx.textAlign = 'left'
   ctx.fillStyle = style.color
   ctx.textBaseline = 'alphabetic'
-  const metrics = ctx.measureText('Hgİş')
-  const ascent = metrics.fontBoundingBoxAscent
-  const descent = metrics.fontBoundingBoxDescent
-  const space = ctx.measureText(' ').width
-  // Fill each line with as many words as fit (a single line takes them all).
+  const metricKey = `${font}|${ls}`
+  let fm = fontMetricsCache.get(metricKey)
+  if (!fm) {
+    if (fontMetricsCache.size > 128) fontMetricsCache.clear()
+    const metrics = ctx.measureText('Hgİş')
+    fm = {
+      ascent: metrics.fontBoundingBoxAscent,
+      descent: metrics.fontBoundingBoxDescent,
+      space: ctx.measureText(' ').width,
+    }
+    fontMetricsCache.set(metricKey, fm)
+  }
+  const { ascent, descent, space } = fm
+  if (lines.length === 1) {
+    const rect = lines[0]
+    const lead = !rtl && /^\s/.test(raw) && rect.width - ctx.measureText(text).width > space * 0.5 ? space : 0
+    const baseline = rect.top - originY + (rect.height - (ascent + descent)) / 2 + ascent
+    ctx.fillText(text, rect.left - originX + lead, baseline)
+    return
+  }
+  // Fill each line with as many words as fit.
   const words = text.split(' ')
   let next = 0
-  lines.forEach((rect, i) => {
+  for (let i = 0; i < lines.length; i++) {
+    const rect = lines[i]
     let line = ''
     if (i === lines.length - 1) line = words.slice(next).join(' ')
     else {
@@ -512,13 +549,13 @@ function drawText(
         next++
       }
     }
-    if (!line || !isVisible(rect)) return
+    if (!line || !isVisible(rect)) continue
     // A leading space takes room only after an inline neighbour (not at the start of a
     // block): then the line box is wider than its words, and the text starts further in.
     const lead = i === 0 && !rtl && /^\s/.test(raw) && rect.width - ctx.measureText(line).width > space * 0.5 ? space : 0
     const baseline = rect.top - originY + (rect.height - (ascent + descent)) / 2 + ascent
     ctx.fillText(line, rect.left - originX + lead, baseline)
-  })
+  }
 }
 
 let scratch: HTMLCanvasElement | undefined
@@ -651,6 +688,9 @@ function localeOf(lang: string) {
   return is
 }
 
+const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'LINK', 'META', 'NOSCRIPT', 'TEMPLATE', 'BR', 'WBR'])
+let sharedRange: Range | null = null
+
 export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: DomSnapshotOptions) {
   const { origin, region, skip, onStale, cacheKey = document.documentElement.className, found } = options
   const originX = origin.left
@@ -659,10 +699,10 @@ export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: D
   const intersects = (rect: DOMRect) =>
     !region || (rect.right > region.left && rect.left < region.right && rect.bottom > region.top && rect.top < region.bottom)
   const lang = localeOf(document.documentElement.lang)
-  const range = document.createRange()
+  const range = (sharedRange ??= document.createRange())
 
   const walk = (element: Element, parentOpacity: number, isDeferred = false, style = getComputedStyle(element), measured?: DOMRect) => {
-    if (skip?.(element)) return
+    if (SKIP_TAGS.has(element.tagName) || skip?.(element)) return
     if (style.display === 'none' || style.visibility === 'hidden') return
     const opacity = parentOpacity * Number(style.opacity)
     if (opacity < 0.01) return
@@ -674,12 +714,23 @@ export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: D
     const drawChildren = () => {
       const inFlexOrGrid = /flex|grid/.test(style.display)
       const children: { node: ChildNode; childStyle: CSSStyleDeclaration | null; layer: number; z: number; rect?: DOMRect }[] = []
+      let needsSort = false
+      let prevLayer = -Infinity
+      let prevZ = -Infinity
       for (const node of element.childNodes) {
         if (!(node instanceof Element)) {
+          if (node.nodeType !== Node.TEXT_NODE) continue
+          const data = (node as Text).data
+          if (!data || !/\S/.test(data)) continue
+          if (1 < prevLayer || (1 === prevLayer && 0 < prevZ)) needsSort = true
+          prevLayer = 1
+          prevZ = 0
           children.push({ node, childStyle: null, layer: 1, z: 0 })
           continue
         }
+        if (SKIP_TAGS.has(node.tagName) || skip?.(node)) continue
         const childStyle = getComputedStyle(node)
+        if (childStyle.display === 'none' || childStyle.visibility === 'hidden' || Number(childStyle.opacity) < 0.01) continue
         // Most siblings on the way down to the region lie outside it, and nothing of such a box is
         // painted (see `walk`): it is left out here, before its place among its siblings is worked
         // out, which takes most of what is read of an element. Kept whatever its box: an element
@@ -691,13 +742,16 @@ export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: D
           if (isEmpty(rect) || !intersects(rect)) continue
         }
         const [layer, z] = layerOf(childStyle, inFlexOrGrid)
+        if (layer < prevLayer || (layer === prevLayer && z < prevZ)) needsSort = true
+        prevLayer = layer
+        prevZ = z
         children.push({ node, childStyle, layer, z, rect })
       }
       // The sort is stable: within a layer, document order.
-      children.sort((a, b) => a.layer - b.layer || a.z - b.z)
+      if (needsSort) children.sort((a, b) => a.layer - b.layer || a.z - b.z)
       for (const { node, childStyle, rect } of children) {
         if (childStyle) walk(node as Element, opacity, false, childStyle, rect)
-        else if (node.nodeType === Node.TEXT_NODE) {
+        else {
           ctx.globalAlpha = opacity
           drawText(ctx, node as Text, style, originX, originY, lang, intersects, range)
         }
@@ -810,9 +864,13 @@ export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: D
     drawChildren()
     if (clips) ctx.restore()
   }
-  walk(root, 1)
-  for (let i = 0; i < deferred.length; i++) walk(deferred[i].element, deferred[i].opacity, true)
-  ctx.globalAlpha = 1
+  try {
+    walk(root, 1)
+    for (let i = 0; i < deferred.length; i++) walk(deferred[i].element, deferred[i].opacity, true)
+  } finally {
+    range.collapse(true)
+    ctx.globalAlpha = 1
+  }
 }
 
 /**

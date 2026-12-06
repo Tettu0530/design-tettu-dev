@@ -243,6 +243,7 @@ export function mountKeynoteHeroStage(
   let animTime = reducedMotion ? TOTAL_INTRO_S : 0;
   let manualSeek = false;
   let lastWordmarkReveal = -1;
+  let heroNeedsRender = true;
 
   const resize = () => {
     const rect = container.getBoundingClientRect();
@@ -253,6 +254,7 @@ export function mountKeynoteHeroStage(
     camera.aspect = viewportAspect;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
+    heroNeedsRender = true;
   };
   resize();
 
@@ -474,7 +476,7 @@ export function mountKeynoteHeroStage(
   const renderLoop = (now: number) => {
     if (disposed) return;
     rafId = requestAnimationFrame(renderLoop);
-    if (!visible) {
+    if (!visible || document.hidden) {
       lastNow = now;
       return;
     }
@@ -484,12 +486,23 @@ export function mountKeynoteHeroStage(
     lastNow = now;
     const damp = 1 - Math.exp(-dt * 8.5);
 
-    if (!manualSeek && animTime < TOTAL_INTRO_S + 0.6) {
+    const introAnimating = !manualSeek && animTime < TOTAL_INTRO_S + 0.6;
+    if (introAnimating) {
       // Track true real-time cadence (only clamping large tab-background pauses > 0.35s)
       animTime += Math.min(0.35, rawDt);
     }
 
-    scrollCur = lerp(scrollCur, scrollGoal, damp);
+    const scrollDelta = Math.abs(scrollGoal - scrollCur);
+    if (scrollDelta > 1e-4) {
+      scrollCur = lerp(scrollCur, scrollGoal, damp);
+      heroNeedsRender = true;
+    } else if (scrollDelta > 0) {
+      scrollCur = scrollGoal;
+      heroNeedsRender = true;
+    }
+
+    if (!introAnimating && !heroNeedsRender) return;
+    heroNeedsRender = false;
 
     applyPose(animTime);
     renderer.render(scene, camera);
@@ -504,15 +517,18 @@ export function mountKeynoteHeroStage(
     },
     setProgress: (progress) => {
       scrollGoal = clamp01(progress);
+      heroNeedsRender = true;
     },
     replay: () => {
       manualSeek = false;
       animTime = 0;
       lastWordmarkReveal = -1;
+      heroNeedsRender = true;
     },
     seekIntro: (seconds: number) => {
       manualSeek = true;
       animTime = Math.max(0, seconds);
+      heroNeedsRender = false;
       applyPose(animTime);
       renderer.render(scene, camera);
     },
@@ -667,7 +683,7 @@ export function mountCameraMacroOrbitLightStage(container: HTMLElement): OrbitLi
   const renderLoop = (now: number) => {
     if (disposed) return;
     rafId = requestAnimationFrame(renderLoop);
-    if (!visible) return;
+    if (!visible || document.hidden) return;
 
     const elapsed = reducedMotion ? 1.1 : (now - startNow) / 1000;
     const angle = (elapsed / ORBIT_PERIOD_S) * Math.PI * 2 + 0.85;

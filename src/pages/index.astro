@@ -85,6 +85,7 @@ const categories = [...new Set(works.map((w) => w.category))];
                         format="webp"
                         quality={90}
                         loading={idx === 0 ? "eager" : "lazy"}
+                        fetchpriority={idx === 0 ? "high" : undefined}
                         decoding="async"
                         class="w-thumb"
                       />

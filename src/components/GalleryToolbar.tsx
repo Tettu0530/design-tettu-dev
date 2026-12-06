@@ -162,7 +162,7 @@ export function GalleryToolbar({ categories, totalWorks }: GalleryToolbarProps) 
         className="g-search rounded-full border border-black/10 bg-white/60 text-neutral-900 shadow-sm backdrop-blur-md data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900"
         data-glass-host=""
       >
-        <GlassLayer material="clear" tint={0.36} live swell={false} pull={false} optics={SEARCH_OPTICS} />
+        <GlassLayer material="clear" tint={0.36} live="event" swell={false} pull={false} optics={SEARCH_OPTICS} />
         <svg
           className="g-search-ic"
           width="16"

@@ -146,8 +146,8 @@ export type GlassLayerProps = {
   blur?: number
   /** Clear glass: CSS selector of the ancestor whose content is refracted (default: the page). */
   backdrop?: string
-  /** Clear glass: repaint the backdrop every frame (for animated content behind the glass). */
-  live?: boolean
+  /** Clear glass: `true` repaints every frame, `'event'` repaints on `glass-backdrop-change` events. */
+  live?: boolean | 'event'
   /** Listen for hover/press on this ancestor instead of the host (e.g. a whole card link). */
   trigger?: string
   /** Turn the glass off and keep the host's CSS look. */
@@ -251,11 +251,13 @@ export function GlassLayer({
   // The droplet mode changes without rebuilding the glass, so the change itself animates.
   const dropletRef = useRef(droplet)
   dropletRef.current = droplet
+  const liveRef = useRef(live)
+  liveRef.current = live
   // Tint, frost and optics are read on every frame: changing them redraws, never rebuilds.
   const tuneRef = useRef({ tint, blur, optics, restHeight })
   tuneRef.current = { tint, blur, optics, restHeight }
   const pokeRef = useRef<(() => void) | null>(null)
-  useEffect(() => pokeRef.current?.(), [droplet, tint, blur, optics, restHeight])
+  useEffect(() => pokeRef.current?.(), [droplet, tint, blur, optics, restHeight, live])
   // A pulse plays when the value changes, never for the one the glass was mounted with.
   const pulseRef = useRef<(() => void) | null>(null)
   const pulseHoldRef = useRef(pulseHold)
@@ -446,7 +448,7 @@ export function GlassLayer({
         view.grow = scale.x
         const fading = 1 - colorT > 0.004
         colorT = fading ? colorT + (1 - colorT) * Math.min(1, dt * 14) : 1
-        return a || b || c || d || e || greeting || nodding || nodDue || bend > 0 || fading || (clear && live && view.visible)
+        return a || b || c || d || e || greeting || nodding || nodDue || bend > 0 || fading || (clear && liveRef.current === true && view.visible)
       },
       lens: (refresh) => {
         if (refresh) {
@@ -666,10 +668,9 @@ export function GlassLayer({
           // What the rim of clear glass mirrors: the page around it. Tinted glass mirrors nothing.
           reflection: !clear ? undefined : {
             height: sh,
-            live,
+            live: liveRef.current === true || liveRef.current === 'event',
             paint: (around, reach) => {
-              const r = host.getBoundingClientRect()
-              const box = { left: r.left + (r.width - w) / 2 - padX, top: r.top + (r.height - h) / 2 - padTop, width: w + 2 * padX, height: h + padTop + padBottom }
+              const box = { left: rect.left + (rect.width - w) / 2 - padX, top: rect.top + (rect.height - h) / 2 - padTop, width: w + 2 * padX, height: h + padTop + padBottom }
               drawAround(around, (backdrop ? host.closest(backdrop) : null) ?? document.body, box, reach, {
                 skip: (el) => el === host || el.hasAttribute('data-glass-skip'),
                 onStale: dirty,
@@ -686,19 +687,19 @@ export function GlassLayer({
                   back.fillStyle = fill
                   back.fillRect(-padX, -padTop, w + 2 * padX, h + padTop + padBottom)
                   const root = (backdrop ? host.closest(backdrop) : null) ?? document.body
-                  const r = host.getBoundingClientRect()
-                  const lx = r.left + (r.width - w) / 2
-                  const ly = r.top + (r.height - h) / 2
+                  const lx = rect.left + (rect.width - w) / 2
+                  const ly = rect.top + (rect.height - h) / 2
                   const target = back.canvas
                   const key = `${target.width}:${target.height}:${Math.round(lx * 2)}:${Math.round(ly * 2)}:${Math.round(scrollX)}:${Math.round(scrollY)}`
                   const now = performance.now()
+                  const liveMode = liveRef.current
                   if (!page.ctx) page.ctx = page.canvas.getContext('2d')
                   const region = { left: lx - padX, top: ly - padTop, right: lx + w + padX, bottom: ly + h + padBottom }
                   // Scrolling with the page, the glass keeps the same page behind it: the picture it has
                   // is still right. Not when something in it moves by itself, or is pinned to the
                   // viewport (a sticky header) and touches the glass, now or when it was painted.
                   const rides =
-                    !live &&
+                    !liveMode &&
                     page.rigid &&
                     page.size === `${target.width}:${target.height}` &&
                     Math.abs(lx - page.lx + scrollX - page.sx) < 0.05 &&
@@ -712,9 +713,9 @@ export function GlassLayer({
                     page.near = view.near
                     page.stale = true
                   }
-                  // The page is re-painted when the glass moves over it, and at most every 120 ms otherwise.
-                  // `live` reads it again every frame at 60 Hz, and every second or third frame on a faster display.
-                  const again = !!page.ctx && (page.stale || (key !== page.key && !rides) || now - page.at > (live ? 12 : 120))
+                  // Repaint when explicitly stale, when position/size changed (and doesn't ride along),
+                  // or on continuous `live={true}` (throttled to ~60Hz). `live="event"` marks `page.stale` on backdrop events.
+                  const again = !!page.ctx && (page.stale || (key !== page.key && !rides) || (liveMode === true && now - page.at > 16))
                   if (page.ctx && again) {
                     page.stale = false
                     page.key = key
@@ -851,10 +852,27 @@ export function GlassLayer({
     })
     // A scroll changes what lies behind, never the glass: sizes and colours are not read again.
     const onScroll = () => {
+      if (!view.visible) return
       view.repaint = true
       engine.wake()
     }
-    if (clear) addEventListener('scroll', onScroll, { passive: true, capture: true })
+    const onBackdrop = (ev: Event) => {
+      if (liveRef.current !== 'event') return
+      const initial = (ev as CustomEvent<{ initial?: boolean }>).detail?.initial === true
+      if (initial) {
+        page.stale = true
+        dirty()
+        return
+      }
+      if (!view.visible) return
+      page.stale = true
+      view.repaint = true
+      engine.wake()
+    }
+    if (clear) {
+      addEventListener('scroll', onScroll, { passive: true, capture: true })
+      addEventListener('glass-backdrop-change', onBackdrop)
+    }
     engine.add(view)
 
     return () => {
@@ -865,6 +883,7 @@ export function GlassLayer({
       host.removeEventListener('glass-measure', dirty)
       mo.disconnect()
       removeEventListener('scroll', onScroll, { capture: true })
+      removeEventListener('glass-backdrop-change', onBackdrop)
       target.removeEventListener('pointerdown', onDown)
       target.removeEventListener('pointerup', onUp)
       target.removeEventListener('pointercancel', onUp)
@@ -879,7 +898,7 @@ export function GlassLayer({
       pulseRef.current = null
       nodRef.current = null
     }
-  }, [material, backdrop, live, trigger, disabled, swell, pull])
+  }, [material, backdrop, trigger, disabled, swell, pull])
 
   return (
     <>
