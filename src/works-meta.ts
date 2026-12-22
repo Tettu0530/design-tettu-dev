@@ -32,7 +32,7 @@ export const worksMeta: WorkMeta[] = [
     name: "Aera 1",
     tagline: "Beyond thin. Forged in titanium.",
     description:
-      "厚さ5.6 mm、グレード5チタニウムの架空フラッグシップスマートフォン「Aera 1」のプロダクト紹介ページです。\nThree.jsによるリアルタイムプロシージャル3Dモデルと、GSAP ScrollTriggerによるピン留めスクロール演出、360°カラー切替、多層光学カメラ図解を組み込んでいます。",
+      "厚さ5.6 mm、グレード5チタニウムの架空フラッグシップスマートフォン「Aera 1」のプロダクト紹介ページです。\nThree.jsによるリアルタイムプロシージャル3Dモデルに、実物と同じ比率で描いた側面図、絞り値に連動する絞り羽根、168本の線で示すバッテリー図を組み合わせています。",
     category: "Hardware / LP",
     year: "2026",
     tone: "dark",
@@ -45,11 +45,11 @@ export const worksMeta: WorkMeta[] = [
     name: "Unfino",
     tagline: "Autonomous finance operations.",
     description:
-      "存在しない米国のB2B SaaS、Unfino(アンフィノ、アンフィーノ)のランディングページです\n例外レビューや証憑プレビュー、月次決算チェックリストなどが操作できるインタラクティブなダッシュボードモックを載せてます。\n...という設定です。",
+      "存在しない米国のB2B SaaS、Unfino(アンフィノ、アンフィーノ)のランディングページです\n例外レビューや証憑プレビューが操作できるダッシュボードモックに加え、残高から証憑までたどれる監査証跡と、自動承認の範囲を試せるパネルを載せてます。\n...という設定です。",
     category: "B2B SaaS / LP",
     year: "2026",
     tone: "dark",
-    tags: ["finance", "accounting", "saas", "dashboard", "interactive", "lp", "会計", "ダーク"],
+    tags: ["finance", "accounting", "saas", "dashboard", "interactive", "lp", "会計"],
     accent: "#8b93ff",
     surface: "#eaeeff",
   },

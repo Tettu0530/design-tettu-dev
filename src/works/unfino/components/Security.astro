@@ -13,15 +13,60 @@ const points = [
     body: "Unfino reads and writes only what the people it works for are allowed to, and nothing beyond.",
   },
 ];
+
+const levels = ["Nothing", "Exact matches", "Exact matches and known fees"];
+
+/** `level` is the lowest setting at which the entry posts without a person. 3 means never. */
+const queue = [
+  { name: "November payroll", why: "Exact match", amount: "128,904.16", level: 1 },
+  { name: "Insurance premium", why: "Exact match", amount: "3,150.00", level: 1 },
+  { name: "Halden Supply wire", why: "Differs by a $25.00 wire fee", amount: "41,267.50", level: 2 },
+  { name: "Card ending 4471", why: "Receipt is missing", amount: "318.40", level: 3 },
+  { name: "Norwick Freight", why: "Possible duplicate bill", amount: "2,180.00", level: 3 },
+];
 ---
 
-<section class="section" id="security">
+<section class="section on-peri" id="security">
   <div class="wrap">
-    <div class="section-head">
-      <h2 class="h2">Agents propose. People approve.</h2>
-      <p class="lede">Unfino works inside the controls your team already trusts.</p>
+    <div class="control">
+      <div class="section-head">
+        <h2 class="h2">Agents propose. People approve.</h2>
+        <p class="lede">Unfino works inside the controls your team already trusts. Try one.</p>
+      </div>
+
+      <form class="policy" id="policy">
+        <fieldset>
+          <legend>What may post without approval</legend>
+          <div class="levels">
+            {
+              levels.map((label, i) => (
+                <label>
+                  <input type="radio" name="level" value={i} checked={i === 0} />
+                  <span>{label}</span>
+                </label>
+              ))
+            }
+          </div>
+        </fieldset>
+        <ul>
+          {
+            queue.map((q) => (
+              <li data-level={q.level}>
+                <span class="p-name">
+                  <b>{q.name}</b>
+                  <span>{q.why}</span>
+                </span>
+                <span class="p-amt">{q.amount}</span>
+                <span class="p-state">Waits for you</span>
+              </li>
+            ))
+          }
+        </ul>
+        <output id="policy-sum">All {queue.length} entries wait for a person.</output>
+      </form>
     </div>
-    <ul class="trust">
+
+    <ul class="points">
       {
         points.map((p) => (
           <li>
@@ -33,3 +78,28 @@ const points = [
     </ul>
   </div>
 </section>
+
+<script>
+  const form = document.getElementById("policy") as HTMLFormElement | null;
+  const sum = document.getElementById("policy-sum");
+
+  if (form && sum) {
+    const rows = [...form.querySelectorAll<HTMLElement>("[data-level]")];
+    const update = () => {
+      const level = Number(new FormData(form).get("level"));
+      let auto = 0;
+      for (const row of rows) {
+        const posts = Number(row.dataset.level) <= level;
+        if (posts) auto++;
+        row.classList.toggle("auto", posts);
+        row.querySelector(".p-state")!.textContent = posts ? "Posts itself" : "Waits for you";
+      }
+      sum.textContent = auto
+        ? `${auto} post on their own. ${rows.length - auto} still wait for a person.`
+        : `All ${rows.length} entries wait for a person.`;
+    };
+    form.addEventListener("change", update);
+    form.addEventListener("submit", (e) => e.preventDefault());
+    update(); // browsers can restore a previous choice on reload
+  }
+</script>

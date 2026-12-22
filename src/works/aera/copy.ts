@@ -85,8 +85,6 @@ export interface CompareModel {
   id: "gen-2023" | "gen-2024" | "gen-2025";
   labelJa: string;
   labelEn: string;
-  batteryTopJa: string;
-  batteryTopEn: string;
   batteryValJa: string;
   batteryValEn: string;
   batterySubJa: string;
@@ -95,6 +93,10 @@ export interface CompareModel {
   cpuValEn: string;
   gpuValJa: string;
   gpuValEn: string;
+  /** The older model on its own: hours of playback, and how many times faster Aera 1 is. */
+  hours: number;
+  cpuX: number;
+  gpuX: number;
 }
 
 export const COMPARE_MODELS: readonly CompareModel[] = [
@@ -102,8 +104,6 @@ export const COMPARE_MODELS: readonly CompareModel[] = [
     id: "gen-2023",
     labelJa: "Aera 0 Pro（2023年モデル）",
     labelEn: "Aera 0 Pro (2023)",
-    batteryTopJa: "Aera 1では最長",
-    batteryTopEn: "Up to",
     batteryValJa: "+96時間",
     batteryValEn: "+96 hrs",
     batterySubJa: "連続映像再生",
@@ -112,13 +112,14 @@ export const COMPARE_MODELS: readonly CompareModel[] = [
     cpuValEn: "4.2× faster",
     gpuValJa: "8.5倍高速",
     gpuValEn: "8.5× faster",
+    hours: 72,
+    cpuX: 4.2,
+    gpuX: 8.5,
   },
   {
     id: "gen-2024",
     labelJa: "Aera Air（2024年モデル）",
     labelEn: "Aera Air (2024)",
-    batteryTopJa: "Aera 1では最長",
-    batteryTopEn: "Up to",
     batteryValJa: "+72時間",
     batteryValEn: "+72 hrs",
     batterySubJa: "連続映像再生",
@@ -127,13 +128,14 @@ export const COMPARE_MODELS: readonly CompareModel[] = [
     cpuValEn: "3.1× faster",
     gpuValJa: "6.2倍高速",
     gpuValEn: "6.2× faster",
+    hours: 96,
+    cpuX: 3.1,
+    gpuX: 6.2,
   },
   {
     id: "gen-2025",
     labelJa: "Aera S（2025年モデル）",
     labelEn: "Aera S (2025)",
-    batteryTopJa: "Aera 1では最長",
-    batteryTopEn: "Up to",
     batteryValJa: "+48時間",
     batteryValEn: "+48 hrs",
     batterySubJa: "連続映像再生",
@@ -142,6 +144,9 @@ export const COMPARE_MODELS: readonly CompareModel[] = [
     cpuValEn: "2.2× faster",
     gpuValJa: "3.8倍高速",
     gpuValEn: "3.8× faster",
+    hours: 120,
+    cpuX: 2.2,
+    gpuX: 3.8,
   },
 ];
 
@@ -209,12 +214,18 @@ export const COPY = {
     },
     hero: {
       eyebrow: "Aera 1",
-      headline: "薄さという、彫刻。",
+      headline: "薄さという、|彫刻。",
       ctaPrimary: "構成する",
       pricePill: "48TB〜 · 参考価格 ¥148,000〜 · 24回分割 ¥6,166/月*",
     },
+    thin: {
+      body: "横から見た Aera 1 を、実物と同じ比率で描いた図です。ボディの厚さは、500円硬貨3枚とほぼ変わりません。カメラだけが、そこからわずかに立ち上がります。",
+      length: "長さ 149.6 mm",
+      coins: "500円硬貨3枚、約5.4 mm",
+      pick: "仕上げ",
+    },
     highlights: {
-      heading: "見どころを、ひと目で。",
+      heading: "見どころを、|ひと目で。",
       watchLink: "3Dスタジオで検証する",
       items: [
         {
@@ -245,8 +256,7 @@ export const COPY = {
       ],
     },
     closerLook: {
-      eyebrow: "デザイン",
-      heading: "どこから見ても傑作。",
+      heading: "どこから見ても|傑作。",
       closeLabel: "詳細を閉じる",
       prevLabel: "前の項目",
       nextLabel: "次の項目",
@@ -306,15 +316,14 @@ export const COPY = {
       ],
     },
     cameraHero: {
-      kicker: "UNION カメラシステム",
-      heading: "光を、意のままに操る。",
+      heading: "光を、|意のままに|操る。",
       introBefore: "150MP メイン広角と 96MP サブ超広角、さらに 48MP インカメラで構成された Union カメラシステムが、",
       introStrong: "周囲の光量と被写界深度を瞬時に最適化",
       introAfter:
         "。静謐なポートレートから 8K・360fps のシネマ映像まで、意図した通りの空気感をそのまま定着させます。さらに絞り・シャッター・露出を細かく追い込めるマニュアル操作も備え、一瞬の表情や陰影を迷わず切り取れます。",
     },
     controls: {
-      heading: "直感に応える、撮影ツール。",
+      heading: "直感に応える、|撮影ツール。",
       cards: [
         {
           id: "stilllife",
@@ -339,29 +348,28 @@ export const COPY = {
       ],
     },
     silicon: {
-      kicker: "AERA A1 シリコン",
-      heading: "静けさの中心にある、\n圧倒的な演算力。",
+      heading: "静けさの|中心にある、\n圧倒的な|演算力。",
       body: "5.6 mm という極薄筐体のためにゼロから設計された Aera A1 シリコン。10コアCPUと24コアGPUに加え、20コアの Intelligent Engine を立体積層パッケージへ凝縮。8K・360Hz 表示の描画から 150MP RAW 処理、ローカル推論まで端末内だけで軽やかに完結させます。",
       pillars: [
         {
-          icon: "sparkle" as const,
-          title: "20コア\nIntelligent Engine",
+          figure: "20",
+          title: "コア Intelligent Engine",
           body: "20コア Intelligent Engine と超広帯域ユニファイドメモリにより、150MP Union RAW 現像や高度なオンデバイス推論をクラウドに頼らず瞬時に処理します。",
         },
         {
-          icon: "package" as const,
-          title: "10コアCPU &\n24コアGPU",
+          figure: "10+24",
+          title: "コア CPU と GPU",
           body: "演算ダイと最大96TBの超高密度ストレージを近接実装。24コアGPUが 8K級 Aera Lumina Display の 360Hz 描画を余裕で駆動します。",
         },
         {
-          icon: "modem" as const,
-          title: "世界最速 400Gbps\nLightbeam 規格",
+          figure: "400",
+          title: "Gbps、世界最速の Lightbeam 規格",
           body: "底面 USB-C に独自高速規格「Lightbeam」を統合。最大 400Gbps のデータ転送と 2.5kW 超急速給電をケーブル1本で同時にこなします。",
         },
       ],
     },
     vapor: {
-      heading: "熱を逃がす、極薄構造。\nピーク性能が、途切れない。",
+      heading: "熱を逃がす、|極薄構造。\nピーク性能が、|途切れない。",
       bodyBefore: "チタンフレームへ直接接合した新設計ベイパーチャンバーが、放熱面積を従来比4.8倍へ拡張。高熱伝導グラファイト層と Aera A1 の高効率設計が組み合わさることで、10コアCPU・24コアGPUの",
       bodyStrong: "フルパワーを途切れず維持する持続パフォーマンス",
       bodyAfter: "を実現。24,000 ニト HDR の 8K 編集、360Hz ゲーム、Lightbeam 400Gbps 転送中でもフレームが乱れません。",
@@ -373,31 +381,27 @@ export const COPY = {
       pBefore: "異次元のエネルギー密度を誇る次世代セルにより、バッテリー設計を根本から刷新。",
       pStrong: "厚さ 5.6 mm の筐体に 20,650 mAh を収め、最長168時間（丸1週間）の連続再生",
       pAfter: "を達成しました。8K・360Hz 鑑賞も 150MP 撮影も、残量表示を忘れるほど使い切れます。",
-      chargeHeading: "約2分で、ほぼ満充電。",
+      chargeHeading: "約2分で、|ほぼ満充電。",
+      scaleNote: "左端の線が、その充電時間です。上の1週間と同じ縮尺では1ピクセルにも満たないため、見える太さで描いています。",
       chargePBefore: "400Gbps Lightbeam（USB-C）経由の 2.5kW 超急速充電に対応し、20,650 mAh の大容量をわずか約2分でほぼ満充電まで一気にチャージ。",
       chargePStrong: "さらに 100W のマグネットワイヤレス充電にも対応します。",
       chargePAfter: "出かける直前にケーブルを挿すほんの一瞬で、一週間分の電力を確保できます。",
       chargeMetricTop: "2.5kW 超急速充電",
-      chargeMetric: "約2分で\nほぼ満充電",
-      chargeMetricSub: "2.5kW Lightbeam (USB-C) · 100W ワイヤレス対応*",
     },
     upgrade: {
-      kicker: "常識を超えた跳躍",
-      heading: "現実の枠を超える、\n架空フラッグシップ。",
+      heading: "現実の枠を|超える、\n架空|フラッグシップ。",
       p1Before: "Aera 1 は、",
       p1Strong: "現実の物理法則を軽やかに飛び越えるコンセプトモデル",
       p1Mid: "として生まれました。5.6 mm のボディに収まる 20,650 mAh・最長168時間駆動と、約2分でほぼ満充電できる 2.5kW 超急速充電・100W ワイヤレス充電。",
       p2Strong: "8K・360Hz・24,000 ニトを軽々と駆動する",
       p2After:
         "10コアCPU・24コアGPU・20コア Intelligent Engine。150MP＋96MP の Union カメラシステム、48MP インカメラ、48TB〜96TB 容量、そして世界最速 400Gbps Lightbeam（USB-C）を一台に凝縮しました。",
-      compareLabel: "比較対象モデル",
-      cpuTop: "最大",
+      compareLabel: "比べるモデル",
       cpuSub: "10コアCPU",
-      gpuTop: "最大",
       gpuSub: "24コアGPU",
     },
     specs: {
-      heading: "主な仕様（架空スペック）",
+      heading: "主な仕様|（架空スペック）",
       rows: [
         { k: "仕上げ", v: "Raw Titanium / Warm Sand / Deep Slate / Obsidian" },
         { k: "容量", v: "48TB / 64TB / 96TB" },
@@ -441,6 +445,12 @@ export const COPY = {
       ctaPrimary: "Configure",
       pricePill: "From 48TB · $999 · $41.62/mo. for 24 mo.*",
     },
+    thin: {
+      body: "This is Aera 1 from the side, drawn in true proportion. The body is about as thick as three 500-yen coins. Only the camera rises above it.",
+      length: "149.6 mm long",
+      coins: "Three 500-yen coins, about 5.4 mm",
+      pick: "Finish",
+    },
     highlights: {
       heading: "Highlights, at a glance.",
       watchLink: "Inspect in 3D Studio",
@@ -473,7 +483,6 @@ export const COPY = {
       ],
     },
     closerLook: {
-      eyebrow: "Design",
       heading: "A masterpiece from every angle.",
       closeLabel: "Close details",
       prevLabel: "Previous feature",
@@ -534,7 +543,6 @@ export const COPY = {
       ],
     },
     cameraHero: {
-      kicker: "Union Camera System",
       heading: "Light, under your command.",
       introBefore: "Powered by a 150MP Main Wide, 96MP Ultra Wide, and 48MP Front Camera, the Union Camera System ",
       introStrong: "adapts exposure and depth of field on the fly",
@@ -567,23 +575,22 @@ export const COPY = {
       ],
     },
     silicon: {
-      kicker: "Aera A1 Silicon",
       heading: "Quiet form.\nImpossible silicon.",
       body: "Built from the ground up for a 5.6 mm enclosure, Aera A1 unites a 10-core CPU, 24-core GPU, and 20-core Intelligent Engine in a 3D-stacked package—driving 8K 360Hz visuals, 150MP RAW pipelines, and instant local inference with effortless poise.",
       pillars: [
         {
-          icon: "sparkle" as const,
-          title: "20-core\nIntelligent Engine",
+          figure: "20",
+          title: "cores of Intelligent Engine",
           body: "A 20-core Intelligent Engine and ultra-wide unified memory accelerate 150MP Union RAW processing and on-device workflows without cloud round-trips.",
         },
         {
-          icon: "package" as const,
-          title: "10-core CPU &\n24-core GPU",
+          figure: "10+24",
+          title: "cores of CPU and GPU",
           body: "Logic die and up to 96TB high-density storage sit tightly integrated so the 24-core GPU drives the 8K-class Aera Lumina Display at a locked 360Hz.",
         },
         {
-          icon: "modem" as const,
-          title: "400Gbps\nLightbeam I/O",
+          figure: "400",
+          title: "Gbps over Lightbeam I/O",
           body: "The bottom USB-C port debuts Lightbeam—the world's fastest 400Gbps interconnect, carrying massive 8K streams and 2.5kW Hyper-Charge over one cable.",
         },
       ],
@@ -602,15 +609,13 @@ export const COPY = {
       pStrong: "20,650 mAh inside a 5.6 mm chassis delivers up to 168 hours—a full week—of playback",
       pAfter: " so 8K 360Hz viewing and 150MP capture stay completely untethered.",
       chargeHeading: "Near-full in ~2 minutes.",
+      scaleNote: "The line at the left edge is that charge. At the scale of the week above it is under one pixel, so it is thickened here to stay visible.",
       chargePBefore: "2.5kW Hyper-Charge over the 400Gbps Lightbeam (USB-C) port refills the 20,650 mAh battery to near-full in roughly 2 minutes. ",
       chargePStrong: "And 100W magnetic wireless charging keeps cable-free top-ups just as effortless.",
       chargePAfter: " Plug in for a brief breath before heading out and carry a week of power.",
       chargeMetricTop: "2.5kW Hyper-Charge",
-      chargeMetric: "Near-full\nin ~2 min",
-      chargeMetricSub: "2.5kW Lightbeam (USB-C) wired · 100W wireless*",
     },
     upgrade: {
-      kicker: "Beyond Reality",
       heading: "A proudly impossible\nconcept flagship.",
       p1Before: "Aera 1 was crafted to ",
       p1Strong: "playfully leap past today's physical limits",
@@ -619,9 +624,7 @@ export const COPY = {
       p2After:
         ". Paired with the 150MP + 96MP Union Camera System, 48MP front camera, 48TB–96TB storage, and 400Gbps Lightbeam USB-C.",
       compareLabel: "Compare against",
-      cpuTop: "Up to",
       cpuSub: "10-core CPU",
-      gpuTop: "Up to",
       gpuSub: "24-core GPU",
     },
     specs: {

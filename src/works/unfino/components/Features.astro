@@ -21,24 +21,22 @@ const evidence = [
 ];
 ---
 
-<section class="section" id="features">
+<section class="section on-paper" id="features">
   <div class="wrap">
-    <div class="section-head">
+    <div class="section-head wide">
       <h2 class="h2">The close, handled the way an accountant would.</h2>
     </div>
     <div class="bento">
       <article class="card c-recon">
         <div class="txt">
           <h3 class="h3">Reconciliation that explains itself</h3>
-          <p class="body">
-            Partial payments, fees and many-to-one matches are resolved, and every match says why.
-          </p>
+          <p class="body">Partial payments, fees and many-to-one matches are resolved, and every match says why.</p>
         </div>
-        <div class="mini-flow" aria-label="Example: one invoice paid in two parts">
-          <div class="t"><span>INV-1103, invoice</span><span>$10,000.00</span></div>
-          <div class="p">
-            <div style="flex: 6 1 0"><span>Payment, Nov 2</span><span>6,000.00</span></div>
-            <div style="flex: 4 1 0"><span>Payment, Nov 14</span><span>4,000.00</span></div>
+        <div class="split" aria-label="Example: one invoice paid in two parts">
+          <div class="s-whole"><span>INV-1103, invoice</span><b>$10,000.00</b></div>
+          <div class="s-parts">
+            <div style="flex: 6 1 0"><span>Payment, Nov 2</span><b>6,000.00</b></div>
+            <div style="flex: 4 1 0"><span>Payment, Nov 14</span><b>4,000.00</b></div>
           </div>
         </div>
       </article>
@@ -65,19 +63,19 @@ const evidence = [
           <h3 class="h3">Notices what a careful reviewer would</h3>
           <p class="body">Duplicates, odd amounts and missing documents surface before they are paid.</p>
         </div>
-        <div>
-          <div class="dupes">
-            {
-              bills.map((b) => (
-                <div class="paper">
-                  <b>{b.id}</b>
-                  <span>Norwick Freight</span>
-                  <span>PO 7710 · $2,180.00</span>
-                </div>
-              ))
-            }
-          </div>
-          <p class="dupe-note" style="margin-top: 12px">Same PO, same amount, 16 days apart.</p>
+        <div class="dupes" aria-label="Example: two bills with the same purchase order and amount">
+          {
+            bills.map((b) => (
+              <div class="paper">
+                <b>{b.id}</b>
+                <span>Norwick Freight</span>
+                <span>{b.date}</span>
+                <mark>PO 7710</mark>
+                <mark>$2,180.00</mark>
+              </div>
+            ))
+          }
+          <p>Same PO, same amount, 16 days apart.</p>
         </div>
       </article>
 
@@ -95,6 +93,9 @@ const evidence = [
               <div class={`paper ${e.cls}`}>
                 <b>{e.title}</b>
                 <span>{e.sub}</span>
+                <i />
+                <i />
+                <i />
               </div>
             ))
           }

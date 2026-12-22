@@ -455,7 +455,8 @@ export function mountKeynoteHeroStage(
       0.86 / (TAN_HALF_FOV * Math.max(0.55, viewportAspect)),
     );
     const distHeroSpin = distForRadius(1.02);
-    const distFinal = viewportW < 560 ? 4.75 : viewportW < 880 ? 3.55 : viewportW < 1200 ? 3.05 : 2.74;
+    // Hold the resting phone at a constant share of the viewport width, whatever the stage's height
+    const distFinal = Math.max(2.74, (viewportW < 560 ? 4.7 : 5.6) / viewportAspect);
 
     const camDist =
       sampleMonotoneSpline(atTime, [

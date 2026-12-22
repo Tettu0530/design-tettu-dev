@@ -1,17 +1,24 @@
 ---
 import { company, shortName } from "../../../data/companies";
+import Mark from "./Mark.astro";
 
-// Customer logos are not designed yet, so names are set in type for now.
-const customers = ["halden-supply", "norwick-freight", "northlane", "meridell", "fernwild", "hollinbrook"].map((id) =>
-  shortName(company(id)),
+const customers = ["halden-supply", "norwick-freight", "northlane", "meridell", "fernwild", "hollinbrook"].map(
+  (id) => ({ id, name: shortName(company(id)) }),
 );
 ---
 
-<section class="logos" aria-label="Customers">
+<section class="logos on-paper" aria-label="Customers">
   <div class="wrap logos-inner">
     <p>Used by finance teams at</p>
     <ul>
-      {customers.map((name) => <li>{name}</li>)}
+      {
+        customers.map(({ id, name }) => (
+          <li class={`logo l-${id}`}>
+            <Mark id={id} size={26} />
+            <span>{name}</span>
+          </li>
+        ))
+      }
     </ul>
   </div>
 </section>

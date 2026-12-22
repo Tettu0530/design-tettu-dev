@@ -26,9 +26,9 @@ const plans = [
 ];
 ---
 
-<section class="section" id="pricing">
+<section class="section on-paper" id="pricing">
   <div class="wrap">
-    <div class="section-head">
+    <div class="section-head wide">
       <h2 class="h2">Start with one entity. Grow from there.</h2>
     </div>
     <div class="plans">
@@ -46,7 +46,7 @@ const plans = [
             <ul>
               {p.features.map((f) => <li>{f}</li>)}
             </ul>
-            <a class="btn btn-quiet" href="#demo">
+            <a class={p.featured ? "btn btn-accent" : "btn btn-line"} href="#demo">
               Talk to us
             </a>
           </article>

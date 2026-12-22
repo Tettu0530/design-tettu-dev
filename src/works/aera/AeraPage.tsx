@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
@@ -11,6 +11,7 @@ import {
   STORAGE_OPTIONS,
   type Lang,
 } from "./copy";
+import { Iris, Phrases, ProfileDrawing, WeekStrip } from "./display";
 import { mountLiquidWordmark, type LiquidWordmarkController } from "./liquid-wordmark";
 import {
   mountCameraMacroOrbitLightStage,
@@ -35,7 +36,7 @@ export interface AeraImages {
 
 const SNAP_VIEWS: readonly SnapViewId[] = ["angled", "front", "back", "left", "right", "top", "bottom"];
 
-const HIGHLIGHT_AUTOPLAY_MS = 6500;
+const DARK_FINISHES: readonly FinishId[] = ["deep-slate", "obsidian"];
 
 export default function AeraPage({ images }: { images: AeraImages }) {
   const { aeraA1DieUrl, apertureSceneUrl, vaporStudioUrl, hlCameraMacroUrl } = images;
@@ -44,11 +45,6 @@ export default function AeraPage({ images }: { images: AeraImages }) {
   const [lang, setLang] = useState<Lang>("ja");
   const [finish, setFinish] = useState<FinishId>("deep-slate");
   const [floatingNavVisible, setFloatingNavVisible] = useState(false);
-
-  const [activeHighlight, setActiveHighlight] = useState(0);
-  const [hlPlaying, setHlPlaying] = useState(true);
-  const [hlInView, setHlInView] = useState(false);
-  const [hlCycleKey, setHlCycleKey] = useState(0);
 
   const [activeSnapView, setActiveSnapView] = useState<SnapViewId>("angled");
   const [activeFeature, setActiveFeature] = useState<CloserLookFeatureId | null>(null);
@@ -65,17 +61,13 @@ export default function AeraPage({ images }: { images: AeraImages }) {
   const heroSectionRef = useRef<HTMLElement>(null);
   const heroWordmarkRef = useRef<HTMLDivElement>(null);
   const heroCanvasRef = useRef<HTMLDivElement>(null);
-  const highlightsSectionRef = useRef<HTMLElement>(null);
   const hlCameraCanvasRef = useRef<HTMLDivElement>(null);
   const closerLookCanvasRef = useRef<HTMLDivElement>(null);
-  const highlightsTrackRef = useRef<HTMLDivElement>(null);
-  const controlsTrackRef = useRef<HTMLDivElement>(null);
 
   const heroStageRef = useRef<ScrollStageController | null>(null);
   const liquidWordmarkRef = useRef<LiquidWordmarkController | null>(null);
   const hlCameraStageRef = useRef<OrbitLightStageController | null>(null);
   const closerLookStageRef = useRef<CloserLookStageController | null>(null);
-  const hlScrollRafRef = useRef(0);
   const reducedMotionRef = useRef(false);
 
   const t = COPY[lang];
@@ -231,7 +223,7 @@ export default function AeraPage({ images }: { images: AeraImages }) {
     closerLookStageRef.current?.setActiveFeature(activeFeature);
   }, [activeFeature]);
 
-  // GSAP + ScrollTrigger Apple keynote scroll motion
+  // GSAP + ScrollTrigger scroll motion
   useEffect(() => {
     if (!rootRef.current) return;
     gsap.registerPlugin(ScrollTrigger);
@@ -269,26 +261,31 @@ export default function AeraPage({ images }: { images: AeraImages }) {
 
       // 3. Cinematic ScrollTrigger scrubs for Full-Bleed Camera Macro, A1 Die, and Vapor Device
       if (!reducedMotion) {
+        // The figure loses weight as it arrives: 900 to 100, the thinnest cut of the typeface.
+        gsap.fromTo(
+          ".aera-thin-figure",
+          { fontWeight: 900 },
+          {
+            fontWeight: 100,
+            ease: "none",
+            scrollTrigger: { trigger: ".aera-thin", start: "top 70%", end: "top 5%", scrub: true },
+          },
+        );
+
+        gsap.from(".aera-week-hours i", {
+          scaleY: 0.04,
+          duration: 0.5,
+          stagger: 0.008,
+          ease: "power2.out",
+          clearProps: "transform",
+          scrollTrigger: { trigger: ".aera-week", start: "top 78%", once: true },
+        });
+
         gsap.fromTo(
           ".aera-cam-bleed-img",
           { scale: 1.14 },
           {
             scale: 1.0,
-            ease: "none",
-            scrollTrigger: {
-              trigger: ".aera-cam-bleed",
-              start: "top bottom",
-              end: "bottom top",
-              scrub: true,
-            },
-          },
-        );
-
-        gsap.fromTo(
-          ".aera-cam-bleed-copy",
-          { y: 24 },
-          {
-            y: -18,
             ease: "none",
             scrollTrigger: {
               trigger: ".aera-cam-bleed",
@@ -380,86 +377,20 @@ export default function AeraPage({ images }: { images: AeraImages }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [modalOpen]);
 
-  const scrollHighlightTo = useCallback((idx: number) => {
-    const track = highlightsTrackRef.current;
-    if (!track) return;
-    const cards = track.querySelectorAll<HTMLElement>(".aera-hl-card");
-    const target = cards[idx];
-    if (!target) return;
-    setActiveHighlight(idx);
-    setHlCycleKey((k) => k + 1);
-    const padLeft = Math.max(24, (window.innerWidth - 1180) / 2);
-    track.scrollTo({
-      left: Math.max(0, target.offsetLeft - padLeft),
-      behavior: "smooth",
-    });
-  }, []);
-
-  const onHighlightsScroll = useCallback(() => {
-    if (hlScrollRafRef.current) return;
-    hlScrollRafRef.current = requestAnimationFrame(() => {
-      hlScrollRafRef.current = 0;
-      const track = highlightsTrackRef.current;
-      if (!track) return;
-      const cards = track.querySelectorAll<HTMLElement>(".aera-hl-card");
-      const center = track.scrollLeft + track.clientWidth * 0.35;
-      let best = 0;
-      let bestDist = Infinity;
-      for (let i = 0; i < cards.length; i++) {
-        const dist = Math.abs(cards[i].offsetLeft - center);
-        if (dist < bestDist) {
-          bestDist = dist;
-          best = i;
-        }
-      }
-      setActiveHighlight((prev) => (prev === best ? prev : best));
-    });
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (hlScrollRafRef.current) cancelAnimationFrame(hlScrollRafRef.current);
-    };
-  }, []);
-
-  const nudgeControls = useCallback((dir: -1 | 1) => {
-    const track = controlsTrackRef.current;
-    if (!track) return;
-    track.scrollBy({ left: dir * 640, behavior: "smooth" });
-  }, []);
-
-  useEffect(() => {
-    const el = highlightsSectionRef.current;
-    if (!el) return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        const visible = entries[0]?.isIntersecting ?? false;
-        setHlInView(visible);
-        if (visible) setHlCycleKey((k) => k + 1);
-      },
-      { threshold: 0.25 },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-
-  useEffect(() => {
-    if (!hlPlaying || !hlInView || reducedMotionRef.current) return;
-    const total = t.highlights.items.length;
-    const timer = window.setTimeout(() => {
-      scrollHighlightTo((activeHighlight + 1) % total);
-    }, HIGHLIGHT_AUTOPLAY_MS);
-    return () => window.clearTimeout(timer);
-  }, [hlPlaying, hlInView, activeHighlight, hlCycleKey, t.highlights.items.length, scrollHighlightTo]);
-
   const openOrderModal = () => {
     setOrderConfirmed(false);
     setModalOpen(true);
   };
 
   return (
-    <div ref={rootRef} className="aera-page" data-lang={lang}>
-      {/* Ultra-minimal Floating Centered Dark-Glass Pill Local Nav (Exact Apple Pro restraint) */}
+    <div
+      ref={rootRef}
+      className="aera-page"
+      lang={lang}
+      data-field={DARK_FINISHES.includes(finish) ? "dark" : "light"}
+      style={{ "--fin": currentFinishSpec.swatch } as CSSProperties}
+    >
+      {/* Local nav, shown once the hero has scrolled away */}
       <header className={`aera-pill-nav ${floatingNavVisible ? "is-visible" : ""}`}>
         <div className="aera-pill-nav-inner">
           <a href="#overview" className="aera-pill-brand">
@@ -519,7 +450,7 @@ export default function AeraPage({ images }: { images: AeraImages }) {
           <div className="aera-hero-footer">
             <div className="aera-hero-headline-col aera-hero-anim">
               <p className="aera-hero-model">{t.hero.eyebrow}</p>
-              <h1 className="aera-hero-title">{t.hero.headline}</h1>
+              <h1 className="aera-hero-title"><Phrases text={t.hero.headline} /></h1>
             </div>
 
             <div className="aera-hero-cta-col aera-hero-anim">
@@ -533,90 +464,65 @@ export default function AeraPage({ images }: { images: AeraImages }) {
           </div>
         </section>
 
-        {/* ================= SECTION 2: HIGHLIGHTS CINEMA CAROUSEL ================= */}
-        <section id="highlights" ref={highlightsSectionRef} className="aera-highlights">
+        {/* ================= SECTION 2: 5.6 MM, DRAWN TO SCALE ON THE CHOSEN FINISH ================= */}
+        <section id="thin" className="aera-thin aera-field">
+          <div className="aera-container">
+            <div className="aera-thin-top">
+              <p className="aera-thin-number">
+                <span className="aera-thin-figure">5.6</span>
+                <span className="aera-thin-unit">mm</span>
+              </p>
+              <p className="aera-thin-body">{t.thin.body}</p>
+            </div>
+
+            <figure className="aera-thin-drawing">
+              <ProfileDrawing finish={finish} />
+              <figcaption className="aera-thin-length">{t.thin.length}</figcaption>
+              <figcaption className="aera-thin-coins">{t.thin.coins}</figcaption>
+            </figure>
+
+            <div className="aera-thin-finish" role="radiogroup" aria-label={t.thin.pick}>
+              {FINISHES.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={f.id === finish}
+                  onClick={() => setFinish(f.id)}
+                >
+                  <span className="aera-swatch-dot" style={{ background: f.swatch }} />
+                  {lang === "ja" ? f.nameJa : f.nameEn}
+                </button>
+              ))}
+            </div>
+            <p className="aera-thin-note">{FINISH_DESCRIPTIONS[finish][lang]}</p>
+          </div>
+        </section>
+
+        {/* ================= HIGHLIGHTS: UNFRAMED PLATES ON BLACK ================= */}
+        <section id="highlights" className="aera-highlights">
           <div className="aera-container">
             <div className="aera-hl-head" data-aera-reveal>
-              <h2 className="aera-hl-heading">{t.highlights.heading}</h2>
-              <a href="/aera/studio/" className="aera-hl-watch">
-                <span>{t.highlights.watchLink}</span>
-                <svg className="aera-hl-watch-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                  <circle cx="10" cy="10" r="8.5" stroke="currentColor" strokeWidth="1.4" />
-                  <path d="M8.3 6.8L13.4 10L8.3 13.2V6.8Z" fill="currentColor" />
-                </svg>
+              <h2 className="aera-heading"><Phrases text={t.highlights.heading} /></h2>
+              <a href="/aera/studio/" className="aera-text-link">
+                {t.highlights.watchLink}
               </a>
             </div>
-          </div>
 
-          <div
-            ref={highlightsTrackRef}
-            className="aera-hl-track"
-            onScroll={onHighlightsScroll}
-          >
-            {t.highlights.items.map((item) => (
-              <article key={item.id} className="aera-hl-card">
-                <img
-                  src={HIGHLIGHT_IMAGES[item.id]}
-                  alt={item.tag}
-                  className="aera-hl-media"
-                  loading="lazy"
-                  decoding="async"
-                />
-                {item.id === "camera-macro" && (
-                  <div ref={hlCameraCanvasRef} className="aera-hl-live-canvas" aria-hidden="true" />
-                )}
-                <div className="aera-hl-scrim" aria-hidden="true" />
-                <div className="aera-hl-caption-wrap">
-                  <h3 className="aera-hl-caption">{item.caption}</h3>
-                </div>
-              </article>
-            ))}
-          </div>
-
-          <div className="aera-hl-nav">
-            <div className="aera-hl-pill" role="tablist" aria-label="Highlights pagination">
-              {t.highlights.items.map((item, idx) => {
-                const isActive = activeHighlight === idx;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    className={`aera-hl-dot ${isActive ? "is-active" : ""}`}
-                    onClick={() => scrollHighlightTo(idx)}
-                    aria-label={item.tag}
-                  >
-                    {isActive && (
-                      <span
-                        key={`${idx}-${hlCycleKey}-${hlPlaying ? "play" : "pause"}`}
-                        className={`aera-hl-dot-fill ${hlPlaying ? "is-playing" : "is-paused"}`}
-                        style={{ animationDuration: `${HIGHLIGHT_AUTOPLAY_MS}ms` }}
-                      />
+            <div className="aera-plates">
+              {t.highlights.items.map((item) => (
+                <article key={item.id} className={`aera-plate aera-plate--${item.id}`} data-aera-reveal>
+                  <div className="aera-plate-media">
+                    <img src={HIGHLIGHT_IMAGES[item.id]} alt="" loading="lazy" decoding="async" />
+                    {item.id === "camera-macro" && (
+                      <div ref={hlCameraCanvasRef} className="aera-plate-canvas" aria-hidden="true" />
                     )}
-                  </button>
-                );
-              })}
+                  </div>
+                  <h3>{item.tag}</h3>
+                  <p>{item.caption.replaceAll("\n", lang === "ja" ? "" : " ")}</p>
+                </article>
+              ))}
             </div>
-
-            <button
-              type="button"
-              className="aera-hl-playbtn"
-              onClick={() => setHlPlaying((p) => !p)}
-              aria-label={hlPlaying ? "Pause slideshow" : "Play slideshow"}
-              aria-pressed={!hlPlaying}
-            >
-              {hlPlaying ? (
-                <svg viewBox="0 0 18 18" width="16" height="16" fill="currentColor" aria-hidden="true">
-                  <rect x="3.5" y="2.5" width="3.6" height="13" rx="1.2" />
-                  <rect x="10.9" y="2.5" width="3.6" height="13" rx="1.2" />
-                </svg>
-              ) : (
-                <svg viewBox="0 0 18 18" width="16" height="16" fill="currentColor" aria-hidden="true">
-                  <path d="M5 3.1L14.8 9L5 14.9V3.1Z" />
-                </svg>
-              )}
-            </button>
           </div>
         </section>
 
@@ -624,8 +530,7 @@ export default function AeraPage({ images }: { images: AeraImages }) {
         <section id="finishes" className="aera-closer">
           <div className="aera-container">
             <div className="aera-closer-head" data-aera-reveal>
-              <p className="aera-closer-eyebrow">{t.closerLook.eyebrow}</p>
-              <h2 className="aera-closer-heading">{t.closerLook.heading}</h2>
+                            <h2 className="aera-heading"><Phrases text={t.closerLook.heading} /></h2>
             </div>
 
             <div className="aera-closer-stage" data-aera-reveal>
@@ -810,7 +715,6 @@ export default function AeraPage({ images }: { images: AeraImages }) {
 
         {/* ================= SECTION 5: FULL-BLEED CAMERA CHAPTER + VARIABLE APERTURE ================= */}
         <section id="camera" className="aera-camera-chapter">
-          {/* Full-bleed edge-to-edge macro lens opener */}
           <div className="aera-cam-bleed">
             <img
               src={hlCameraMacroUrl}
@@ -822,12 +726,11 @@ export default function AeraPage({ images }: { images: AeraImages }) {
             />
             <div className="aera-cam-bleed-vignette" aria-hidden="true" />
             <div className="aera-cam-bleed-copy">
-              <p className="aera-kicker">{t.cameraHero.kicker}</p>
-              <h2 className="aera-mega-title">{t.cameraHero.heading}</h2>
+              <h2 className="aera-mega-title"><Phrases text={t.cameraHero.heading} /></h2>
             </div>
           </div>
 
-          {/* Interactive Variable Aperture Photo Showcase (Apple Yellow pill selector) */}
+          {/* Variable aperture: the iris and the photograph answer to the same control */}
           <div className="aera-aperture-band">
             <div className="aera-container">
               <p className="aera-twotone-copy" data-aera-reveal>
@@ -836,56 +739,58 @@ export default function AeraPage({ images }: { images: AeraImages }) {
                 {t.cameraHero.introAfter}
               </p>
 
-              <div className="aera-aperture-frame" data-aera-reveal>
-                <img
-                  src={apertureSceneUrl}
-                  alt="Variable aperture studio portrait"
-                  className="aera-aperture-photo"
-                  loading="lazy"
-                  decoding="async"
-                  style={{
-                    transform: `scale(${currentAperture.scale})`,
-                    filter: `brightness(${currentAperture.brightness}) contrast(${currentAperture.contrast})`,
-                  }}
-                />
-                <div
-                  className="aera-aperture-vignette"
-                  style={{ opacity: currentAperture.vignette }}
-                  aria-hidden="true"
-                />
-              </div>
+              <div className="aera-aperture" data-aera-reveal>
+                <div className="aera-aperture-frame">
+                  <img
+                    src={apertureSceneUrl}
+                    alt=""
+                    className="aera-aperture-photo"
+                    loading="lazy"
+                    decoding="async"
+                    style={{
+                      transform: `scale(${currentAperture.scale})`,
+                      filter: `brightness(${currentAperture.brightness}) contrast(${currentAperture.contrast})`,
+                    }}
+                  />
+                  <div
+                    className="aera-aperture-vignette"
+                    style={{ opacity: currentAperture.vignette }}
+                    aria-hidden="true"
+                  />
+                </div>
 
-              <div className="aera-aperture-bar" role="tablist" aria-label="Aperture stop">
-                {APERTURE_MODES.map((m, idx) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={apertureIdx === idx}
-                    className={`aera-aperture-tab ${apertureIdx === idx ? "is-active" : ""}`}
-                    onClick={() => setApertureIdx(idx)}
-                  >
-                    {m.label}
-                  </button>
-                ))}
+                <div className="aera-aperture-side">
+                  <Iris stop={Number(currentAperture.id.slice(1))} />
+                  <div className="aera-aperture-bar" role="radiogroup" aria-label={lang === "ja" ? "絞り値" : "Aperture"}>
+                    {APERTURE_MODES.map((m, idx) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={apertureIdx === idx}
+                        onClick={() => setApertureIdx(idx)}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="aera-aperture-caption">
+                    <strong>{currentAperture.lead[lang]}</strong> {currentAperture.body[lang]}
+                  </p>
+                </div>
               </div>
-
-              <p className="aera-aperture-caption">
-                <strong className="aera-yellow">{currentAperture.lead[lang]}</strong>{" "}
-                {currentAperture.body[lang]}
-              </p>
             </div>
           </div>
 
-          {/* "コントロールがさえわたる。" Horizontal Photographic Cards + Bottom-Right Arrows */}
+          {/* Three photographs with the viewfinder tools that made them */}
           <div className="aera-controls-band">
             <div className="aera-container">
-              <h3 className="aera-hl-heading aera-controls-heading" data-aera-reveal>
-                {t.controls.heading}
+              <h3 className="aera-heading" data-aera-reveal>
+                <Phrases text={t.controls.heading} />
               </h3>
             </div>
 
-            <div ref={controlsTrackRef} className="aera-controls-track">
+            <div className="aera-controls-track">
               {t.controls.cards.map((card) => (
                 <article key={card.id} className="aera-ctrl-card">
                   <div className="aera-ctrl-media-wrap">
@@ -897,7 +802,6 @@ export default function AeraPage({ images }: { images: AeraImages }) {
                       decoding="async"
                     />
 
-                    {/* Authentic Apple floating camera UI indicators */}
                     {card.badge === "icons" && (
                       <div className="aera-ctrl-icon-stack" aria-hidden="true">
                         <span>
@@ -957,26 +861,6 @@ export default function AeraPage({ images }: { images: AeraImages }) {
               ))}
             </div>
 
-            <div className="aera-container">
-              <div className="aera-controls-arrows">
-                <button
-                  type="button"
-                  className="aera-ctrl-arrow"
-                  onClick={() => nudgeControls(-1)}
-                  aria-label="Previous camera control"
-                >
-                  ‹
-                </button>
-                <button
-                  type="button"
-                  className="aera-ctrl-arrow"
-                  onClick={() => nudgeControls(1)}
-                  aria-label="Next camera control"
-                >
-                  ›
-                </button>
-              </div>
-            </div>
           </div>
         </section>
 
@@ -995,37 +879,17 @@ export default function AeraPage({ images }: { images: AeraImages }) {
 
           <div className="aera-container">
             <div className="aera-silicon-head" data-aera-reveal>
-              <p className="aera-kicker">{t.silicon.kicker}</p>
-              <h2 className="aera-mega-title">{t.silicon.heading}</h2>
+              <h2 className="aera-mega-title"><Phrases text={t.silicon.heading} /></h2>
               <p className="aera-silicon-body">{t.silicon.body}</p>
             </div>
 
-            {/* Authentic Apple 3-column borderless icon spec row */}
             <div className="aera-pillars" data-aera-stagger>
               {t.silicon.pillars.map((pillar) => (
-                <div key={pillar.title} className="aera-pillar">
-                  <div className="aera-pillar-icon" aria-hidden="true">
-                    {pillar.icon === "sparkle" && (
-                      <svg viewBox="0 0 40 40" width="38" height="38" fill="currentColor">
-                        <path d="M20 4L23.2 15.8L35 19L23.2 22.2L20 34L16.8 22.2L5 19L16.8 15.8L20 4Z" />
-                        <path d="M31 4L32.1 7.9L36 9L32.1 10.1L31 14L29.9 10.1L26 9L29.9 7.9L31 4Z" opacity="0.85" />
-                      </svg>
-                    )}
-                    {pillar.icon === "package" && (
-                      <div className="aera-chip-badge">
-                        <strong>A1</strong>
-                        <span>2nm</span>
-                      </div>
-                    )}
-                    {pillar.icon === "modem" && (
-                      <div className="aera-chip-badge">
-                        <strong>A1</strong>
-                        <span>RF</span>
-                      </div>
-                    )}
-                  </div>
-                  <h3>{pillar.title}</h3>
-                  <span className="aera-pillar-rule" aria-hidden="true" />
+                <div key={pillar.figure} className="aera-pillar">
+                  <h3>
+                    <span className="aera-figure">{pillar.figure}</span>
+                    {pillar.title}
+                  </h3>
                   <p>{pillar.body}</p>
                 </div>
               ))}
@@ -1033,25 +897,15 @@ export default function AeraPage({ images }: { images: AeraImages }) {
           </div>
         </section>
 
-        {/* ================= SECTION 7: VAPOR CHAMBER HORIZONTAL SHOWCASE ================= */}
+        {/* ================= SECTION 7: VAPOR CHAMBER ================= */}
         <section className="aera-vapor-section">
-          <div className="aera-container">
-            <h2 className="aera-mega-title aera-vapor-heading" data-aera-reveal>
-              {t.vapor.heading}
-            </h2>
-          </div>
-
           <div className="aera-vapor-stage">
-            <img
-              src={vaporStudioUrl}
-              alt="Aera 1 running pro audio studio with ultra-thin vapor cooling"
-              className="aera-vapor-img"
-              loading="lazy"
-              decoding="async"
-            />
+            <img src={vaporStudioUrl} alt="" className="aera-vapor-img" loading="lazy" decoding="async" />
           </div>
-
-          <div className="aera-container">
+          <div className="aera-container aera-vapor-copy">
+            <h2 className="aera-heading" data-aera-reveal>
+              <Phrases text={t.vapor.heading} />
+            </h2>
             <p className="aera-twotone-copy" data-aera-reveal>
               {t.vapor.bodyBefore}
               <strong>{t.vapor.bodyStrong}</strong>
@@ -1060,53 +914,40 @@ export default function AeraPage({ images }: { images: AeraImages }) {
           </div>
         </section>
 
-        {/* ================= SECTION 8: BATTERY & PRO-LEVEL FAST CHARGING ================= */}
+        {/* ================= SECTION 8: A WEEK OF PLAYBACK AND A TWO-MINUTE CHARGE ================= */}
         <section className="aera-battery-section">
           <div className="aera-container">
-            <div className="aera-battery-top" data-aera-reveal>
-              <div className="aera-battery-stat">
-                <span className="aera-stat-kicker">{t.battery.topLabel}</span>
-                <strong>{t.battery.heroMetric}</strong>
-                <span className="aera-stat-sub">{t.battery.subLabel}</span>
-              </div>
-              <p className="aera-twotone-copy aera-twotone-copy--left">
+            <div className="aera-battery-top">
+              <h2 className="aera-battery-metric">
+                <small>{t.battery.topLabel}</small>
+                {t.battery.heroMetric}
+              </h2>
+              <p className="aera-twotone-copy">
                 {t.battery.pBefore}
                 <strong>{t.battery.pStrong}</strong>
                 {t.battery.pAfter}
               </p>
             </div>
 
-            {/* Single large charcoal charging card with Apple green lightning bolt */}
-            <div className="aera-charge-card" data-aera-reveal>
-              <div className="aera-charge-bolt" aria-hidden="true">
-                <svg viewBox="0 0 36 52" width="38" height="54" fill="currentColor">
-                  <path d="M22.8 1.5L3.4 28.4C2.6 29.5 3.4 31 4.8 31H17.4L13.1 49.4C12.7 51.1 14.9 52.1 16 50.6L33.8 24.4C34.6 23.3 33.8 21.8 32.4 21.8H19.8L25.6 3.5C26.1 1.8 23.9 0.2 22.8 1.5Z" />
-                </svg>
-              </div>
-              <h3 className="aera-charge-heading">{t.battery.chargeHeading}</h3>
+            <WeekStrip lang={lang} chargeLabel={t.battery.chargeMetricTop} scaleNote={t.battery.scaleNote} />
 
-              <div className="aera-charge-cols">
-                <p className="aera-twotone-copy aera-twotone-copy--left">
-                  {t.battery.chargePBefore}
-                  <strong>{t.battery.chargePStrong}</strong>
-                  {t.battery.chargePAfter}
-                </p>
-                <div className="aera-battery-stat">
-                  <span className="aera-stat-kicker">{t.battery.chargeMetricTop}</span>
-                  <strong className="aera-charge-metric">{t.battery.chargeMetric}</strong>
-                  <span className="aera-stat-sub">{t.battery.chargeMetricSub}</span>
-                </div>
-              </div>
+            <div className="aera-charge">
+              <h3 className="aera-heading"><Phrases text={t.battery.chargeHeading} /></h3>
+              <p className="aera-twotone-copy">
+                {t.battery.chargePBefore}
+                <strong>{t.battery.chargePStrong}</strong>
+                {t.battery.chargePAfter}
+              </p>
             </div>
+            <p className="aera-battery-foot">{t.battery.subLabel}</p>
           </div>
         </section>
 
-        {/* ================= SECTION 9: ULTIMATE UPGRADE & MODEL COMPARISON ================= */}
+        {/* ================= SECTION 9: COMPARISON AS BARS ================= */}
         <section id="upgrade" className="aera-upgrade-section">
           <div className="aera-container">
             <div className="aera-upgrade-head" data-aera-reveal>
-              <p className="aera-kicker">{t.upgrade.kicker}</p>
-              <h2 className="aera-mega-title">{t.upgrade.heading}</h2>
+              <h2 className="aera-mega-title"><Phrases text={t.upgrade.heading} /></h2>
               <p className="aera-twotone-copy">
                 {t.upgrade.p1Before}
                 <strong>{t.upgrade.p1Strong}</strong>
@@ -1116,52 +957,59 @@ export default function AeraPage({ images }: { images: AeraImages }) {
               </p>
             </div>
 
-            <div className="aera-upgrade-divider" aria-hidden="true" />
-
-            <div className="aera-compare-box" data-aera-reveal>
-              <label htmlFor="aera-compare-select" className="aera-compare-label">
-                {t.upgrade.compareLabel}
-              </label>
-              <div className="aera-select-wrap">
-                <select
-                  id="aera-compare-select"
-                  className="aera-compare-select"
-                  value={compareId}
-                  onChange={(e) => setCompareId(e.target.value as (typeof COMPARE_MODELS)[number]["id"])}
-                >
-                  {COMPARE_MODELS.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {lang === "ja" ? m.labelJa : m.labelEn}
-                    </option>
-                  ))}
-                </select>
-                <svg className="aera-select-chevron" viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
-                  <path d="M3.5 6L8 10.5L12.5 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
+            <div className="aera-compare" data-aera-reveal>
+              <div className="aera-compare-pick" role="radiogroup" aria-label={t.upgrade.compareLabel}>
+                {COMPARE_MODELS.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={m.id === compareId}
+                    onClick={() => setCompareId(m.id)}
+                  >
+                    {lang === "ja" ? m.labelJa : m.labelEn}
+                  </button>
+                ))}
               </div>
 
-              <div className="aera-compare-metrics">
-                <div className="aera-compare-item">
-                  <span>{lang === "ja" ? currentCompare.batteryTopJa : currentCompare.batteryTopEn}</span>
-                  <strong>{lang === "ja" ? currentCompare.batteryValJa : currentCompare.batteryValEn}</strong>
-                  <small>{lang === "ja" ? currentCompare.batterySubJa : currentCompare.batterySubEn}</small>
+              {[
+                {
+                  id: "battery",
+                  value: lang === "ja" ? currentCompare.batteryValJa : currentCompare.batteryValEn,
+                  label: lang === "ja" ? currentCompare.batterySubJa : currentCompare.batterySubEn,
+                  share: currentCompare.hours / 168,
+                },
+                {
+                  id: "cpu",
+                  value: lang === "ja" ? currentCompare.cpuValJa : currentCompare.cpuValEn,
+                  label: t.upgrade.cpuSub,
+                  share: 1 / currentCompare.cpuX,
+                },
+                {
+                  id: "gpu",
+                  value: lang === "ja" ? currentCompare.gpuValJa : currentCompare.gpuValEn,
+                  label: t.upgrade.gpuSub,
+                  share: 1 / currentCompare.gpuX,
+                },
+              ].map((row) => (
+                <div key={row.id} className="aera-compare-row">
+                  <p>
+                    <strong>{row.value}</strong>
+                    {row.label}
+                  </p>
+                  <div className="aera-bars" aria-hidden="true">
+                    <div className="aera-bar aera-bar--new">
+                      <i />
+                      <span>Aera 1</span>
+                    </div>
+                    <div className="aera-bar">
+                      <i style={{ width: `${row.share * 100}%` }} />
+                      <span>{(lang === "ja" ? currentCompare.labelJa : currentCompare.labelEn).split(/[（(]/)[0]}</span>
+                    </div>
+                  </div>
                 </div>
-                <div className="aera-compare-item">
-                  <span>{t.upgrade.cpuTop}</span>
-                  <strong>{lang === "ja" ? currentCompare.cpuValJa : currentCompare.cpuValEn}</strong>
-                  <small>{t.upgrade.cpuSub}</small>
-                </div>
-                <div className="aera-compare-item">
-                  <span>{t.upgrade.gpuTop}</span>
-                  <strong>{lang === "ja" ? currentCompare.gpuValJa : currentCompare.gpuValEn}</strong>
-                  <small>{t.upgrade.gpuSub}</small>
-                </div>
-              </div>
+              ))}
             </div>
-          </div>
-
-          <div className="aera-upgrade-crown" aria-hidden="true">
-            <img src={HIGHLIGHT_IMAGES["display-island"]} alt="" loading="lazy" decoding="async" />
           </div>
         </section>
 
@@ -1169,7 +1017,7 @@ export default function AeraPage({ images }: { images: AeraImages }) {
         <section id="specs" className="aera-specs">
           <div className="aera-container">
             <div className="aera-specs-head" data-aera-reveal>
-              <h2 className="aera-hl-heading">{t.specs.heading}</h2>
+              <h2 className="aera-heading"><Phrases text={t.specs.heading} /></h2>
               <button type="button" className="aera-buy-pill aera-buy-pill--lg" onClick={openOrderModal}>
                 {t.hero.ctaPrimary}
               </button>

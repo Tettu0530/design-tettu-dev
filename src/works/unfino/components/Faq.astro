@@ -23,15 +23,13 @@ const items = [
 ];
 ---
 
-<section class="section" id="faq">
-  <div class="wrap">
-    <div class="section-head">
-      <h2 class="h2">Questions, answered.</h2>
-    </div>
+<section class="section on-paper faq-section" id="faq">
+  <div class="wrap faq-grid">
+    <h2 class="h2">Questions, answered.</h2>
     <div class="faq">
       {
-        items.map((i) => (
-          <details>
+        items.map((i, n) => (
+          <details open={n === 0}>
             <summary>{i.q}</summary>
             <p>{i.a}</p>
           </details>
