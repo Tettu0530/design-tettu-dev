@@ -1,0 +1,25 @@
+<section class="cta" id="demo">
+  <svg class="cta-mark" viewBox="9.5 4 31.5 37.5" aria-hidden="true">
+    <defs>
+      <linearGradient id="cta-u" gradientUnits="userSpaceOnUse" x1="12" y1="6" x2="30" y2="40">
+        <stop offset="0" stop-color="#2b2f57"></stop>
+        <stop offset="1" stop-color="#0e1014"></stop>
+      </linearGradient>
+    </defs>
+    <path d="M12 9V27A12 12 0 0 0 36 27V9" fill="none" stroke="url(#cta-u)" stroke-width="5" stroke-linecap="round"></path>
+    <circle cx="36" cy="9" r="5" fill="#8b93ff"></circle>
+  </svg>
+  <div class="wrap cta-inner">
+    <h2 class="h2">Let Unfino close the books.</h2>
+    <button class="btn btn-light btn-lg" type="button" id="demo-btn">Book a demo</button>
+    <p class="demo-note" id="demo-note" role="status"></p>
+  </div>
+</section>
+
+<script>
+  // Unfino is fictional, so the demo button says so instead of going nowhere.
+  const note = document.getElementById("demo-note");
+  document.getElementById("demo-btn")?.addEventListener("click", () => {
+    if (note) note.textContent = "Unfino is a fictional product, so there is nothing to book. Thanks for looking.";
+  });
+</script>

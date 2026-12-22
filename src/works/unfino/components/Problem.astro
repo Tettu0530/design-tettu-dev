@@ -1,0 +1,77 @@
+---
+const points = [
+  {
+    title: "Most of the close is matching.",
+    body: "A payment to an invoice, a charge to a receipt, a bank line to a ledger entry. Careful work that follows rules, until it doesn’t.",
+  },
+  {
+    title: "The exceptions hide in the routine.",
+    body: "A duplicate bill or a missing receipt is easy to miss when you are matching by hand at the end of a long day.",
+  },
+  {
+    title: "Unfino brings you the exceptions.",
+    body: "It does the matching. What is left arrives with a proposed entry and the evidence behind it. You decide.",
+  },
+];
+
+// One bar per bank line in a sample month. The four exceptions are the ones waiting in the product screen above.
+const TOTAL = 240;
+const exceptions: Record<number, string> = {
+  43: "One wire, three invoices",
+  98: "Possible duplicate bill",
+  151: "Receipt is missing",
+  212: "Exchange rate difference",
+};
+const open = Object.keys(exceptions).length;
+const cells = Array.from({ length: TOTAL }, (_, i) => exceptions[i]);
+---
+
+<section class="section" id="problem">
+  <div class="wrap">
+    <div class="month">
+      <div class="month-copy">
+        <h2 class="h2">Month-end shouldn’t take a week.</h2>
+        <dl class="month-key">
+          <div>
+            <dt><i class="k-done"></i>Matched by Unfino</dt>
+            <dd>{TOTAL - open}</dd>
+          </div>
+          <div>
+            <dt><i class="k-open"></i>Left for you</dt>
+            <dd>{open}</dd>
+          </div>
+        </dl>
+        <p class="note">One sample month at one entity.</p>
+      </div>
+      <div class="tally" id="tally" role="img" aria-label={`${TOTAL} bank lines. ${TOTAL - open} are matched and ${open} need a decision.`}>
+        {cells.map((label, i) => <i class={label ? "open" : undefined} style={`--i:${i}`} title={label} />)}
+      </div>
+    </div>
+    <ul class="points">
+      {
+        points.map((p) => (
+          <li>
+            <h3 class="h3">{p.title}</h3>
+            <p class="body">{p.body}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<script>
+  // The bars are filled at load. With motion allowed they replay as matches when first scrolled into view.
+  const tally = document.getElementById("tally");
+  if (tally && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        tally.classList.add("play");
+        io.disconnect();
+      },
+      { threshold: 0.3 },
+    );
+    io.observe(tally);
+  }
+</script>

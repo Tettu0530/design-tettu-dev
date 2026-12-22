@@ -1,0 +1,34 @@
+---
+import { company } from "../../../data/companies";
+import Mark from "./Mark.astro";
+
+// Partner names come from the shared fictional company list.
+const partners: [id: string, kind: string][] = [
+  ["cindral", "Bank feeds"],
+  ["ostrel-pay", "Payments"],
+  ["orvane", "Payroll and HR"],
+  ["kestrune", "Data warehouse"],
+  ["quillmere", "Contracts and documents"],
+];
+const items = [
+  ...partners.map(([id, kind]) => ({ id, name: company(id).name, kind })),
+  { id: "ledger", name: "Your ledger", kind: "Any general ledger, through our API" },
+];
+---
+
+<section class="section" id="integrations">
+  <div class="wrap stack">
+    <h2 class="h2">Works with the systems you already run.</h2>
+    <ul class="int">
+      {
+        items.map((i) => (
+          <li>
+            <Mark id={i.id} size={36} />
+            <span class="n">{i.name}</span>
+            <span class="k">{i.kind}</span>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>

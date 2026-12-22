@@ -1,0 +1,153 @@
+---
+import { Image } from "astro:assets";
+import favicon from "../assets/favicon.svg?url";
+import GalleryToolbar from "../components/GalleryToolbar";
+import RgbAuraBackdrop from "../components/RgbAuraBackdrop";
+import SiteHeader from "../components/SiteHeader";
+import "../styles/liquid-glass.css";
+import "../styles/gallery.css";
+import { SITE, works } from "../works";
+
+const canonical = `${SITE.url}/`;
+const categories = [...new Set(works.map((w) => w.category))];
+---
+
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{SITE.name} — Design Gallery by tettu0530</title>
+    <meta name="description" content={SITE.description} />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#f5f5f7" />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href={favicon} type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:title" content={`${SITE.name} — Design Gallery`} />
+    <meta property="og:description" content={SITE.description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={`${SITE.name} — Design Gallery`} />
+    <meta name="twitter:description" content={SITE.description} />
+  </head>
+  <body>
+    <RgbAuraBackdrop client:load />
+    <a class="skip" href="#main">本文へ移動</a>
+
+    <SiteHeader client:load isHome />
+
+    <main id="main" class="g-main">
+      <div id="top"></div>
+
+      <section class="g-gallery g-wrap" id="works" aria-labelledby="works-title">
+        <div class="g-gallery-head">
+          <h1 class="g-page-title" id="works-title">作品ギャラリー</h1>
+          <p class="g-sec-note" data-works-count aria-live="polite">{works.length} 件を表示中</p>
+        </div>
+
+        <GalleryToolbar client:load categories={categories} totalWorks={works.length} />
+
+        <ul class="g-works" data-works-list>
+          {
+            works.map((w, idx) => {
+              const searchIndex = [w.name, w.slug, w.tagline, w.description, w.category, w.year, ...w.tags]
+                .join(" ")
+                .toLowerCase();
+              return (
+                <li
+                  data-work-item
+                  data-order={idx}
+                  data-name={w.name.toLowerCase()}
+                  data-category={w.category}
+                  data-year={w.year}
+                  data-search={searchIndex}
+                >
+                  <article class="w-stage">
+                    <div class="w-card">
+                      <h2 class="w-name">{w.name}</h2>
+                      <p class="w-desc">{w.description}</p>
+                      <a class="w-cta" href={`/${w.slug}/`}>
+                        <span>作品を開く</span>
+                        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M3.5 8h9M9 4.5 12.5 8 9 11.5" />
+                        </svg>
+                      </a>
+                    </div>
+
+                    <div class="w-preview">
+                      <Image
+                        src={w.thumbnail}
+                        alt={`${w.name} のプレビュー`}
+                        widths={[480, 760, 1440]}
+                        sizes="(max-width: 960px) 100vw, 720px"
+                        format="webp"
+                        quality={84}
+                        loading={idx === 0 ? "eager" : "lazy"}
+                        fetchpriority={idx === 0 ? "high" : undefined}
+                        decoding="async"
+                        class="w-thumb"
+                      />
+                    </div>
+                  </article>
+                </li>
+              );
+            })
+          }
+        </ul>
+
+        <div class="g-empty" data-works-empty hidden>
+          <p class="g-empty-title">条件に一致する作品が見つかりませんでした。</p>
+          <p class="g-empty-sub">キーワードや絞り込み条件を変更してみてください。</p>
+          <button class="w-cta" type="button" data-reset-filters>条件をリセット</button>
+        </div>
+      </section>
+
+      <section class="g-section g-wrap" id="about" aria-labelledby="about-title">
+        <div class="g-sec-head">
+          <h2 class="g-h2" id="about-title">このサイトについて</h2>
+        </div>
+
+        <div class="g-about">
+          <article class="g-about-card">
+            <h3>すべて架空のプロダクト</h3>
+            <p>
+              掲載されているブランドや企業名、ロゴ、数値、引用はすべて架空です。実在するものとは一切関係ないのでご注意ください。
+            </p>
+          </article>
+          <article class="g-about-card">
+            <h3>1 作品 1 ページで独立</h3>
+            <p>
+              各作品はそれぞれの世界観に合わせて作っています。右下に操作パネルがあるのでいつでも戻れます
+            </p>
+          </article>
+          <article class="g-about-card">
+            <h3>メインポートフォリオ</h3>
+            <p>
+              この作品集・作品を作ったのはTettu0530です。以下にポートフォリオを置いておきます
+            </p>
+            <a class="g-inline-link" href={SITE.mainUrl} rel="noopener noreferrer">
+              <span>tettu.dev を開く</span>
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 11 11 5M6 5h5v5" />
+              </svg>
+            </a>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="g-foot">
+      <div class="g-wrap g-foot-inner">
+        <span>© 2026 tettu0530 · {SITE.name}</span>
+        <nav class="g-foot-links" aria-label="フッターリンク">
+          <a href={SITE.mainUrl} rel="noopener noreferrer">tettu.dev ↗</a>
+          <a href={SITE.githubUrl} rel="noopener noreferrer">GitHub ↗</a>
+          <a href={SITE.xUrl} rel="noopener noreferrer">X ↗</a>
+          <a href="#top">ページトップへ ↑</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

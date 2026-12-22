@@ -1,0 +1,213 @@
+---
+const steps = [
+  {
+    name: "Ingest",
+    body: "Bank feeds, card transactions, invoices, receipts and the emails around them, read as they arrive.",
+  },
+  {
+    name: "Match",
+    body: "One to one, one to many, partial payments, fees and currency. Each match comes with a plain-language reason.",
+  },
+  {
+    name: "Resolve",
+    body: "Routine differences are explained and drafted as entries, ready to post under the rules you set.",
+  },
+  {
+    name: "Escalate",
+    body: "What the agent is unsure about goes to a person, with the evidence attached and a proposed answer.",
+  },
+];
+
+// Sample November operating expenses. The three entries plus the remainder add up to the balance.
+const balance = "184,320.00";
+const rest = { count: 41, amount: "166,460.00" };
+const entries = [
+  {
+    id: "JE-1840",
+    date: "Nov 4",
+    name: "Cloud hosting",
+    amount: "12,480.00",
+    debit: "6210 Cloud hosting",
+    doc: {
+      kind: "Invoice",
+      no: "2291",
+      from: "Acme Cloud Services",
+      lines: [
+        ["Compute, October", "9,120.00"],
+        ["Storage and transfer", "3,360.00"],
+      ],
+    },
+    bank: { k: "Nov 4, ACH debit", v: "Acme Cloud" },
+    why: "The amount and invoice number both match the bank line.",
+  },
+  {
+    id: "JE-1847",
+    date: "Nov 7",
+    name: "Freight",
+    amount: "2,180.00",
+    debit: "6500 Freight",
+    doc: {
+      kind: "Bill",
+      no: "3318",
+      from: "Norwick Freight",
+      lines: [["PO 7710, one pallet, 4,120 lb", "2,180.00"]],
+    },
+    bank: { k: "Nov 7, ACH 44912", v: "Norwick Freight" },
+    why: "The bill cites PO 7710, and the pallet was received on Nov 2.",
+  },
+  {
+    id: "JE-1851",
+    date: "Nov 6",
+    name: "Legal fees",
+    amount: "3,200.00",
+    debit: "6400 Legal fees",
+    doc: {
+      kind: "Receipt",
+      no: "0098",
+      from: "Birch & Co. Legal",
+      lines: [["Retainer, November", "3,200.00"]],
+    },
+    bank: { k: "Nov 6, card", v: "Birch & Co." },
+    why: "The receipt total equals the card charge on the same day.",
+  },
+];
+---
+
+<section class="section" id="how">
+  <div class="wrap">
+    <div class="section-head wide">
+      <h2 class="h2">Click any number. See where it came from.</h2>
+      <p class="lede">
+        Every balance links to the entries behind it, and every entry to the invoice, receipt or bank transaction that
+        supports it.
+      </p>
+    </div>
+
+    <div class="trail" id="trail">
+      <svg class="wires" aria-hidden="true"></svg>
+
+      <div class="t-balance" data-from>
+        <span>Operating expenses</span>
+        <strong>${balance}</strong>
+        <span>November 2026</span>
+      </div>
+
+      <div class="t-entries" role="group" aria-label="Entries behind the balance">
+        {
+          entries.map((e, i) => (
+            <button type="button" class="t-entry" data-entry={i} aria-pressed={i === 0 ? "true" : "false"}>
+              <span class="te-id">
+                {e.id}, {e.date}
+              </span>
+              <span class="te-row">
+                <b>{e.name}</b>
+                <b>{e.amount}</b>
+              </span>
+            </button>
+          ))
+        }
+        <p class="t-rest">
+          <span>{rest.count} more entries</span>
+          <span>{rest.amount}</span>
+        </p>
+      </div>
+
+      <div class="t-sources" aria-live="polite">
+        {
+          entries.map((e, i) => (
+            <div class="t-source" data-source={i} hidden={i !== 0}>
+              <div class="doc" data-to>
+                <div class="doc-top">
+                  <b>
+                    {e.doc.kind} {e.doc.no}
+                  </b>
+                  <span>{e.date}</span>
+                </div>
+                <p class="doc-from">{e.doc.from}</p>
+                {e.doc.lines.map(([k, v]) => (
+                  <p class="doc-line">
+                    <span>{k}</span>
+                    <span>{v}</span>
+                  </p>
+                ))}
+                <p class="doc-total">
+                  <span>Total</span>
+                  <span>${e.amount}</span>
+                </p>
+              </div>
+              <div class="bank" data-to>
+                <span>{e.bank.k}</span>
+                <span>
+                  {e.bank.v} <b>−{e.amount}</b>
+                </span>
+              </div>
+              <div class="post">
+                <p>
+                  <span>Dr {e.debit}</span>
+                  <span>{e.amount}</span>
+                </p>
+                <p>
+                  <span>Cr 1010 Cash</span>
+                  <span>{e.amount}</span>
+                </p>
+                <p class="why">{e.why}</p>
+              </div>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+    <p class="note">Sample data. Choose an entry to follow it.</p>
+
+    <ol class="steps">
+      {
+        steps.map((s) => (
+          <li>
+            <h3 class="h3">{s.name}</h3>
+            <p class="body">{s.body}</p>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>
+
+<script>
+  const trail = document.getElementById("trail");
+  const svg = trail?.querySelector<SVGSVGElement>(".wires");
+
+  if (trail && svg) {
+    const from = trail.querySelector<HTMLElement>("[data-from]")!;
+    const entries = [...trail.querySelectorAll<HTMLButtonElement>("[data-entry]")];
+    const sources = [...trail.querySelectorAll<HTMLElement>("[data-source]")];
+    let active = 0;
+
+    const draw = () => {
+      const box = trail.getBoundingClientRect();
+      const side = (el: Element, right: boolean) => {
+        const r = el.getBoundingClientRect();
+        return [(right ? r.right : r.left) - box.left, r.top + r.height / 2 - box.top] as const;
+      };
+      const wire = (a: Element, b: Element, hot: boolean) => {
+        const [x1, y1] = side(a, true);
+        const [x2, y2] = side(b, false);
+        const mid = (x1 + x2) / 2;
+        return `<path class="${hot ? "hot" : ""}" d="M${x1} ${y1}C${mid} ${y1} ${mid} ${y2} ${x2} ${y2}"/><circle class="${hot ? "hot" : ""}" cx="${x2}" cy="${y2}" r="4"/>`;
+      };
+      const order = entries.map((_, i) => i).sort((a, b) => Number(a === active) - Number(b === active));
+      svg.innerHTML =
+        order.map((i) => wire(from, entries[i], i === active)).join("") +
+        [...sources[active].querySelectorAll("[data-to]")].map((el) => wire(entries[active], el, true)).join("");
+    };
+
+    const select = (i: number) => {
+      active = i;
+      entries.forEach((el, n) => el.setAttribute("aria-pressed", String(n === i)));
+      sources.forEach((el, n) => (el.hidden = n !== i));
+      draw();
+    };
+
+    entries.forEach((el, i) => el.addEventListener("click", () => select(i)));
+    new ResizeObserver(draw).observe(trail);
+  }
+</script>
