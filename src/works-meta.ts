@@ -49,7 +49,7 @@ export const worksMeta: WorkMeta[] = [
     category: "B2B SaaS / LP",
     year: "2026",
     tone: "dark",
-    tags: ["finance", "accounting", "saas", "dashboard", "interactive", "lp", "会計"],
+    tags: ["finance", "accounting", "saas", "dashboard", "interactive", "lp", "会計", "ダーク"],
     accent: "#8b93ff",
     surface: "#eaeeff",
   },

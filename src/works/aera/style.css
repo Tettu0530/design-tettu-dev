@@ -1,14 +1,22 @@
-/* Colours come from the metal: black, titanium light and the four finishes. No outside accent. */
 :root {
   --aera-black: #000000;
-  --aera-ink: #f5f3ef;
-  --aera-ink-soft: #aba69d;
-  --aera-metal: #e4dfd5;
-  --aera-metal-hover: #ffffff;
-  --aera-on-metal: #131211;
-  --aera-hairline: rgba(255, 255, 255, 0.2);
-  --aera-gutter: max(24px, calc((100vw - 1360px) / 2), 4vw);
-  --aera-font: "M PLUS 1 Variable", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+  --aera-surface: #101012;
+  --aera-elevated: #141416;
+  --aera-elevated-2: #1d1d1f;
+  --aera-ink: #f5f5f7;
+  --aera-ink-soft: #a1a1a6;
+  --aera-ink-muted: #86868b;
+  --aera-blue: #0071e3;
+  --aera-blue-hover: #0077ed;
+  --aera-blue-link: #2997ff;
+  --aera-yellow: #ffd60a;
+  --aera-green: #30d158;
+  --aera-hairline: rgba(255, 255, 255, 0.12);
+  --aera-font-display: "SF Pro Display", "SF Pro", "SF Pro JP", -apple-system, BlinkMacSystemFont,
+    "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Helvetica Neue", Arial, sans-serif;
+  --aera-font: "SF Pro Text", "SF Pro", "SF Pro JP", -apple-system, BlinkMacSystemFont,
+    "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Helvetica Neue", Arial, sans-serif;
+  --aera-gutter: max(24px, calc((100vw - 1240px) / 2), 4vw);
   --aera-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -178,8 +186,8 @@ body {
   padding: 0 16px;
   border: 0;
   border-radius: 999px;
-  background: var(--aera-metal);
-  color: var(--aera-on-metal);
+  background: var(--aera-blue);
+  color: #ffffff;
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
@@ -188,11 +196,11 @@ body {
 }
 
 .aera-pill-buy:hover {
-  background: var(--aera-metal-hover);
+  background: var(--aera-blue-hover);
 }
 
 /* ============================================================================
-   DISPLAY TYPE. Headings use the lightest cuts of M PLUS 1: the product is about thinness.
+   DISPLAY TYPE
    ============================================================================ */
 .aera-phrase { display: inline-block; }
 
@@ -200,45 +208,42 @@ body {
 .aera-heading,
 .aera-hero-title {
   margin: 0;
-  font-weight: 200;
-  line-height: 1.16;
-  letter-spacing: -0.045em;
+  font-family: var(--aera-font-display);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.032em;
   font-feature-settings: "palt" 1;
 }
-.aera-mega-title { font-size: clamp(42px, 7.4vw, 112px); }
-.aera-heading { font-size: clamp(36px, 5vw, 76px); }
+.aera-mega-title { font-size: clamp(40px, 6.2vw, 88px); }
+.aera-heading { font-size: clamp(34px, 4.4vw, 58px); }
 
 .aera-twotone-copy {
   margin: 0;
   max-width: 38em;
-  font-size: clamp(16px, 1.3vw, 18px);
-  line-height: 1.95;
-  color: var(--aera-ink-soft);
+  font-size: clamp(16px, 1.4vw, 19px);
+  font-weight: 600;
+  line-height: 1.7;
+  color: var(--aera-ink-muted);
 }
-.aera-twotone-copy strong { color: var(--aera-ink); font-weight: 500; }
+.aera-twotone-copy strong { color: var(--aera-ink); font-weight: 600; }
 
 .aera-page p { text-wrap: pretty; }
 
-/* ground in the chosen finish */
+/* black stage lit by the chosen finish */
 .aera-field {
-  --field-ink: #131211;
-  --field-line: rgba(0, 0, 0, 0.3);
-  background: var(--fin);
-  color: var(--field-ink);
-  transition: background-color 0.5s var(--aera-ease), color 0.3s ease;
+  background: radial-gradient(ellipse 62% 58% at 50% 64%, color-mix(in srgb, var(--fin) 44%, transparent), transparent 74%), #000;
 }
-[data-field="dark"] .aera-field { --field-ink: #f7f5f1; --field-line: rgba(255, 255, 255, 0.4); }
 
 .aera-text-link {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: inherit;
+  color: var(--aera-blue-link);
   font-size: 16px;
-  text-underline-offset: 6px;
-  text-decoration-thickness: 1px;
+  font-weight: 500;
+  text-decoration: none;
 }
-.aera-text-link:hover { text-decoration-thickness: 2px; }
+.aera-text-link:hover { text-decoration: underline; text-underline-offset: 4px; }
 
 /* one choice out of a short row, shared by finish, aperture and comparison */
 .aera-thin-finish,
@@ -266,9 +271,9 @@ body {
 .aera-thin-finish [aria-checked="true"],
 .aera-aperture-bar [aria-checked="true"],
 .aera-compare-pick [aria-checked="true"] { color: inherit; font-weight: 500; border-color: currentColor; }
-.aera-thin-finish .aera-swatch-dot { outline: 1px solid var(--field-line); }
+.aera-thin-finish .aera-swatch-dot { outline: 1px solid rgba(255, 255, 255, 0.3); }
 
-.aera-page :focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.aera-page :focus-visible { outline: 2px solid var(--aera-blue-link); outline-offset: 4px; }
 
 /* ============================================================================
    HERO. The stage fills the section so the turning phones are never cut by the caption.
@@ -339,10 +344,11 @@ body {
   justify-content: space-between;
   gap: 32px;
 }
-.aera-hero-model { margin: 0 0 6px; font-size: 18px; color: var(--aera-ink-soft); }
-.aera-hero-title { font-size: clamp(46px, 7.2vw, 108px); line-height: 1.08; color: #fff; }
-.aera-price-capsule { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 0 0 52px; }
-.aera-price-text { font-size: 14px; line-height: 1.6; color: var(--aera-ink-soft); }
+.aera-hero-model { margin: 0 0 6px; font-size: clamp(19px, 1.8vw, 24px); font-weight: 600; color: var(--aera-ink); }
+.aera-hero-title { font-size: clamp(44px, 5vw, 70px); line-height: 1.08; color: #fff; }
+.aera-price-capsule { display: flex; align-items: center; gap: 18px; margin-bottom: 48px; padding: 7px 7px 7px 24px; border-radius: 999px; background: rgba(29, 29, 31, 0.88); border: 1px solid rgba(255, 255, 255, 0.09); }
+.aera-price-text { font-size: 13px; font-weight: 500; line-height: 1.5; color: var(--aera-ink); white-space: nowrap; }
+@media (min-width: 961px) { .aera-hero-title { white-space: nowrap; } }
 .aera-buy-pill {
   display: inline-flex;
   align-items: center;
@@ -351,8 +357,8 @@ body {
   padding: 0 22px;
   border: 0;
   border-radius: 999px;
-  background: var(--aera-metal);
-  color: var(--aera-on-metal);
+  background: var(--aera-blue);
+  color: #ffffff;
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
@@ -361,7 +367,7 @@ body {
 }
 
 .aera-buy-pill:hover {
-  background: var(--aera-metal-hover);
+  background: var(--aera-blue-hover);
 }
 
 .aera-buy-pill--lg {
@@ -376,39 +382,39 @@ body {
 .aera-thin { padding: clamp(72px, 8vw, 128px) 0 clamp(64px, 7vw, 112px); overflow: hidden; }
 .aera-thin-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px 64px; }
 .aera-thin-number { margin: 0; display: flex; align-items: baseline; line-height: 0.8; letter-spacing: -0.07em; }
-.aera-thin-figure { font-size: clamp(150px, 31vw, 480px); font-weight: 100; margin-left: -0.05em; }
-.aera-thin-unit { margin-left: 0.5em; font-size: clamp(30px, 4.4vw, 68px); font-weight: 200; letter-spacing: -0.02em; }
-.aera-thin-body { margin: 0; flex: 0 1 360px; font-size: 16px; line-height: 1.95; }
+.aera-thin-figure { font-family: var(--aera-font-display); font-size: clamp(132px, 25vw, 380px); font-weight: 700; margin-left: -0.05em; }
+.aera-thin-unit { margin-left: 0.5em; font-family: var(--aera-font-display); font-size: clamp(28px, 4vw, 60px); font-weight: 600; color: var(--aera-ink-soft); letter-spacing: -0.02em; }
+.aera-thin-body { margin: 0; flex: 0 1 360px; font-size: 16px; line-height: 1.8; color: var(--aera-ink-soft); }
 .aera-thin-drawing { position: relative; margin: clamp(56px, 7vw, 112px) 0 0; }
 .aera-profile { display: block; width: 100%; height: auto; overflow: visible; }
 .aera-thin-length,
-.aera-thin-coins { position: absolute; font-size: 15px; }
+.aera-thin-coins { position: absolute; font-size: 14px; color: var(--aera-ink-soft); }
 .aera-thin-length { right: 0; top: 56%; padding-top: 10px; }
 .aera-thin-coins { left: 20%; bottom: 0; }
-.aera-thin-finish { margin-top: clamp(40px, 5vw, 72px); padding-top: 14px; border-top: 1px solid var(--field-line); }
-.aera-thin-note { margin: 14px 0 0; max-width: 44em; font-size: 15px; line-height: 1.9; }
+.aera-thin-finish { margin-top: clamp(40px, 5vw, 72px); padding-top: 14px; border-top: 1px solid var(--aera-hairline); }
+.aera-thin-note { margin: 14px 0 0; max-width: 44em; font-size: 15px; line-height: 1.8; color: var(--aera-ink-soft); }
 
 /* ============================================================================
-   HIGHLIGHTS. The renders already sit on black, so they need no frame.
+   HIGHLIGHTS
    ============================================================================ */
-.aera-highlights { padding: clamp(88px, 11vw, 176px) 0; background: #000; }
+.aera-highlights { padding: clamp(88px, 9vw, 136px) 0; background: var(--aera-surface); }
 .aera-hl-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px 40px; margin-bottom: clamp(24px, 3vw, 48px); }
 .aera-plates { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(56px, 6vw, 96px) 24px; }
 .aera-plate { grid-column: span 6; }
 .aera-plate--camera-macro { grid-column: 1 / -1; }
-.aera-plate-media { position: relative; aspect-ratio: 28 / 15; overflow: hidden; }
+.aera-plate-media { position: relative; aspect-ratio: 28 / 15; overflow: hidden; border-radius: 28px; background: #000; }
 .aera-plate--camera-macro .aera-plate-media { aspect-ratio: 21 / 9; }
 .aera-plate-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .aera-plate-canvas { position: absolute; inset: 0; }
-.aera-plate h3 { margin: 24px 0 8px; font-size: clamp(22px, 2vw, 30px); font-weight: 300; line-height: 1.35; letter-spacing: -0.03em; font-feature-settings: "palt" 1; }
+.aera-plate h3 { margin: 24px 0 8px; font-family: var(--aera-font-display); font-size: clamp(20px, 1.8vw, 25px); font-weight: 600; line-height: 1.35; letter-spacing: -0.02em; font-feature-settings: "palt" 1; }
 .aera-plate p { margin: 0; max-width: 36em; font-size: 16px; line-height: 1.9; color: var(--aera-ink-soft); }
 
 /* ============================================================================
    SECTION 3: CLOSER LOOK INTERACTIVE DESIGN EXPLORER (#101012 -> #000000 stage)
    ============================================================================ */
 .aera-closer {
-  padding: 88px 0 116px;
-  background: #000;
+  padding: 0 0 116px;
+  background: var(--aera-surface);
 }
 
 .aera-closer-head {
@@ -417,6 +423,8 @@ body {
 
 .aera-closer-stage {
   position: relative;
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
   background: #000000;
   min-height: clamp(580px, 78vh, 820px);
   overflow: hidden;
@@ -461,7 +469,7 @@ body {
   display: flex;
   align-items: center;
   gap: 18px;
-  padding: 44px 0;
+  padding: 44px;
   max-width: 460px;
   pointer-events: none;
 }
@@ -507,35 +515,34 @@ body {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0;
+  gap: 12px;
   width: 100%;
   pointer-events: none;
 }
 
 .aera-closer-pill {
-  display: flex;
-  flex-direction: row-reverse;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  width: 100%;
-  max-width: 340px;
-  min-height: 56px;
-  padding: 0;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 22px 0 14px;
   border: 0;
-  border-bottom: 1px solid var(--aera-hairline);
-  background: none;
-  color: var(--aera-ink);
-  font-size: 19px;
-  font-weight: 300;
-  letter-spacing: -0.02em;
-  text-align: left;
+  border-radius: 999px;
+  background: rgba(34, 34, 38, 0.88);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  color: #f5f5f7;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.012em;
   cursor: pointer;
   pointer-events: auto;
-  transition: border-color 0.2s ease;
+  transition: background 0.2s ease, transform 0.2s ease;
 }
 
-.aera-closer-pill:hover { border-color: var(--aera-ink); }
+.aera-closer-pill:hover {
+  background: rgba(52, 52, 58, 0.94);
+}
 
 .aera-closer-plus {
   width: 24px;
@@ -697,23 +704,25 @@ body {
 .aera-cam-bleed { position: relative; height: clamp(560px, 100svh, 980px); display: flex; align-items: flex-end; overflow: hidden; }
 .aera-cam-bleed-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; will-change: transform; }
 .aera-cam-bleed-vignette { position: absolute; inset: 0; background: linear-gradient(#000 0%, transparent 22%, transparent 42%, rgba(0, 0, 0, 0.72) 76%, #000 100%); }
-.aera-cam-bleed-copy { position: relative; z-index: 2; width: 100%; padding: 0 var(--aera-gutter) clamp(16px, 3vw, 48px); }
+.aera-cam-bleed-copy { position: relative; z-index: 2; width: 100%; padding: 0 var(--aera-gutter) clamp(16px, 3vw, 48px); text-align: center; }
 
-.aera-aperture-band { padding: clamp(40px, 5vw, 80px) 0 clamp(80px, 10vw, 160px); }
+.aera-aperture-band > .aera-container > .aera-twotone-copy { margin: 0 auto; text-align: center; }
+.aera-aperture-band { padding: clamp(24px, 3vw, 48px) 0 clamp(80px, 10vw, 160px); }
 .aera-aperture { margin-top: clamp(56px, 7vw, 112px); display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: clamp(32px, 4vw, 64px); align-items: stretch; }
-.aera-aperture-frame { position: relative; min-height: clamp(420px, 46vw, 680px); overflow: hidden; border-radius: 4px; }
+.aera-aperture-frame { position: relative; min-height: clamp(420px, 42vw, 600px); overflow: hidden; border-radius: 26px; }
 .aera-aperture-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.65s var(--aera-ease), filter 0.55s var(--aera-ease); }
 .aera-aperture-vignette { position: absolute; inset: 0; background: radial-gradient(ellipse 68% 68% at 50% 48%, transparent 45%, rgba(0, 0, 0, 0.85) 100%); transition: opacity 0.55s var(--aera-ease); }
 .aera-aperture-side { display: flex; flex-direction: column; justify-content: space-between; gap: 28px; }
 .aera-iris { display: block; width: 100%; max-width: 380px; height: auto; }
 .aera-aperture-bar { justify-content: space-between; gap: 0 12px; border-bottom: 1px solid var(--aera-hairline); }
-.aera-aperture-bar button { font-size: 18px; font-weight: 300; margin-bottom: -1px; }
+.aera-aperture-bar button { font-size: 17px; font-weight: 500; margin-bottom: -1px; }
+.aera-aperture-bar [aria-checked="true"] { color: var(--aera-yellow); }
 .aera-aperture-caption { margin: 0; min-height: 8em; font-size: 16px; line-height: 1.9; color: var(--aera-ink-soft); }
-.aera-aperture-caption strong { color: var(--aera-ink); font-weight: 500; }
+.aera-aperture-caption strong { color: var(--aera-yellow); font-weight: 600; }
 
 .aera-controls-band { padding: 0 0 clamp(88px, 11vw, 176px); }
 .aera-controls-track { margin-top: clamp(36px, 4vw, 64px); padding: 0 var(--aera-gutter); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
-.aera-ctrl-media-wrap { position: relative; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 4px; margin-bottom: 22px; }
+.aera-ctrl-media-wrap { position: relative; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 24px; margin-bottom: 22px; }
 .aera-ctrl-media { width: 100%; height: 100%; object-fit: cover; display: block; }
 /* viewfinder overlays */
 .aera-ctrl-icon-stack {
@@ -781,7 +790,7 @@ body {
   width: 2px;
   height: 10px;
   border-radius: 2px;
-  background: var(--aera-metal);
+  background: var(--aera-yellow);
   opacity: 0.72;
 }
 
@@ -803,11 +812,11 @@ body {
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
-  color: var(--aera-metal);
+  color: var(--aera-yellow);
 }
 
 .aera-ctrl-caption { margin: 0; font-size: 15px; line-height: 1.9; color: var(--aera-ink-soft); }
-.aera-ctrl-caption strong { display: block; margin-bottom: 6px; font-size: 20px; font-weight: 300; letter-spacing: -0.02em; color: var(--aera-ink); }
+.aera-ctrl-caption strong { display: block; margin-bottom: 6px; font-size: 18px; font-weight: 600; letter-spacing: -0.02em; color: var(--aera-ink); }
 
 /* ============================================================================
    SILICON
@@ -816,11 +825,11 @@ body {
 .aera-silicon-hero { position: relative; max-width: 1680px; margin: 0 auto; aspect-ratio: 16 / 9; max-height: 900px; overflow: hidden; }
 .aera-silicon-die-img { width: 100%; height: 100%; object-fit: cover; display: block; will-change: transform, opacity; }
 .aera-silicon-fade { position: absolute; inset: 0; background: linear-gradient(#000 0%, transparent 18%, transparent 62%, #000 100%), linear-gradient(90deg, #000 0%, transparent 12%, transparent 88%, #000 100%); }
-.aera-silicon-head { position: relative; margin-top: clamp(-120px, -7vw, -40px); }
-.aera-silicon-body { margin: 32px 0 0; max-width: 40em; font-size: clamp(16px, 1.3vw, 18px); line-height: 1.95; color: var(--aera-ink-soft); }
+.aera-silicon-head { position: relative; margin-top: clamp(-72px, -4vw, -24px); text-align: center; }
+.aera-silicon-body { margin: 28px auto 0; max-width: 40em; font-size: clamp(16px, 1.3vw, 18px); line-height: 1.95; color: var(--aera-ink-soft); }
 .aera-pillars { margin-top: clamp(64px, 8vw, 128px); display: grid; grid-template-columns: 2fr 3.4fr 2.8fr; gap: 40px clamp(32px, 4vw, 64px); }
-.aera-pillar h3 { margin: 0; font-size: 18px; font-weight: 400; line-height: 1.5; }
-.aera-figure { display: block; margin-left: -0.04em; font-size: clamp(84px, 11.4vw, 176px); font-weight: 100; line-height: 1; letter-spacing: -0.07em; white-space: nowrap; }
+.aera-pillar h3 { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.5; }
+.aera-figure { display: block; margin-left: -0.04em; margin-bottom: 8px; font-family: var(--aera-font-display); font-size: clamp(72px, 8.6vw, 124px); font-weight: 700; line-height: 1; letter-spacing: -0.05em; white-space: nowrap; }
 .aera-pillar p { margin: 14px 0 0; max-width: 26em; font-size: 15px; line-height: 1.9; color: var(--aera-ink-soft); }
 
 /* ============================================================================
@@ -829,61 +838,60 @@ body {
 .aera-vapor-section { padding-bottom: clamp(88px, 11vw, 176px); background: #000; overflow: hidden; }
 .aera-vapor-stage { max-width: 1680px; margin: 0 auto; }
 .aera-vapor-img { width: 100%; height: auto; display: block; will-change: transform; mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
-.aera-vapor-copy { position: relative; margin-top: clamp(-96px, -5vw, -24px); display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 32px 64px; align-items: end; }
+.aera-vapor-copy { position: relative; margin-top: clamp(-72px, -4vw, -16px); display: grid; justify-items: center; gap: 28px; text-align: center; }
 
 /* ============================================================================
-   BATTERY. One line per hour, on warm sand.
+   BATTERY. One line per hour, the charge in green.
    ============================================================================ */
-.aera-battery-section { padding: clamp(80px, 9vw, 144px) 0; background: #d2c3ae; color: #16130f; }
-.aera-battery-section .aera-twotone-copy { color: #3f382e; }
-.aera-battery-section .aera-twotone-copy strong { color: #16130f; }
+.aera-battery-section { padding: clamp(80px, 9vw, 144px) 0; background: #000; }
 .aera-battery-top { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 32px 64px; align-items: end; }
-.aera-battery-metric { margin: 0; font-size: clamp(56px, 9vw, 140px); font-weight: 100; line-height: 1; letter-spacing: -0.06em; font-feature-settings: "palt" 1; }
-.aera-battery-metric small { display: block; margin-bottom: 14px; font-size: 18px; font-weight: 400; letter-spacing: 0; }
+.aera-battery-metric { margin: 0; font-family: var(--aera-font-display); font-size: clamp(52px, 7.6vw, 108px); font-weight: 700; line-height: 1.05; letter-spacing: -0.04em; font-feature-settings: "palt" 1; }
+.aera-battery-metric small { display: block; margin-bottom: 14px; font-size: 17px; font-weight: 600; letter-spacing: 0; color: var(--aera-ink-muted); }
 .aera-week { margin-top: clamp(48px, 6vw, 96px); }
-.aera-week-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0 clamp(4px, 0.9vw, 14px); font-size: 14px; }
+.aera-week-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0 clamp(4px, 0.9vw, 14px); font-size: 14px; color: var(--aera-ink-soft); }
 .aera-week-hours { display: flex; justify-content: space-between; height: clamp(140px, 19vw, 300px); margin-bottom: 12px; }
-.aera-week-hours i { width: 1px; background: #16130f; transform-origin: 50% 100%; }
-.aera-week-hours i:first-child { width: 2px; }
+.aera-week-hours i { width: 1px; background: #6e6e73; transform-origin: 50% 100%; }
+.aera-week-hours i:first-child { width: 2px; background: var(--aera-ink); }
 .aera-week-charge { margin-top: 28px; display: flex; gap: 16px; }
-.aera-week-charge i { flex: none; width: 1px; background: #16130f; }
-.aera-week-charge p { margin: 0; padding: 10px 0; max-width: 40em; font-size: 15px; line-height: 1.8; }
-.aera-week-charge strong { display: block; font-weight: 500; }
-.aera-charge { margin-top: clamp(64px, 8vw, 128px); display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 28px 64px; align-items: end; }
-.aera-battery-foot { margin: 48px 0 0; font-size: 14px; }
+.aera-week-charge i { flex: none; width: 2px; background: var(--aera-green); }
+.aera-week-charge p { margin: 0; padding: 10px 0; max-width: 40em; font-size: 15px; line-height: 1.8; color: var(--aera-ink-soft); }
+.aera-week-charge strong { display: block; font-weight: 600; color: var(--aera-ink); }
+.aera-charge { margin-top: clamp(56px, 6vw, 96px); padding: clamp(40px, 5vw, 72px) clamp(24px, 5vw, 72px); display: grid; justify-items: center; gap: 24px; text-align: center; border-radius: 28px; background: var(--aera-elevated); }
+.aera-charge-bolt { color: var(--aera-green); }
+.aera-battery-foot { margin: 28px 0 0; font-size: 13px; color: var(--aera-ink-muted); }
 
 /* ============================================================================
    COMPARISON
    ============================================================================ */
 .aera-upgrade-section { padding: clamp(88px, 11vw, 176px) 0; background: #000; }
-.aera-upgrade-head .aera-twotone-copy { margin-top: 36px; max-width: 44em; }
+.aera-upgrade-head { text-align: center; }
+.aera-upgrade-head .aera-twotone-copy { margin: 28px auto 0; max-width: 42em; }
 .aera-compare { margin-top: clamp(56px, 7vw, 112px); }
 .aera-compare-pick { border-bottom: 1px solid var(--aera-hairline); }
 .aera-compare-pick button { margin-bottom: -1px; }
 .aera-compare-row { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 16px 48px; align-items: center; padding: clamp(28px, 3vw, 44px) 0; }
 .aera-compare-row p { margin: 0; font-size: 15px; color: var(--aera-ink-soft); }
-.aera-compare-row strong { display: block; font-size: clamp(38px, 4.2vw, 64px); font-weight: 200; line-height: 1.2; letter-spacing: -0.05em; color: var(--aera-ink); font-feature-settings: "palt" 1; }
+.aera-compare-row strong { display: block; font-family: var(--aera-font-display); font-size: clamp(34px, 3.8vw, 54px); font-weight: 700; line-height: 1.2; letter-spacing: -0.03em; color: var(--aera-ink); font-feature-settings: "palt" 1; }
 .aera-bars { display: flex; flex-direction: column; gap: 14px; }
 .aera-bar { font-size: 14px; color: var(--aera-ink-soft); }
-.aera-bar i { display: block; width: 100%; height: 2px; margin-bottom: 6px; background: #77736c; transition: width 0.6s var(--aera-ease); }
+.aera-bar i { display: block; width: 100%; height: 2px; margin-bottom: 6px; background: #6e6e73; transition: width 0.6s var(--aera-ease); }
 .aera-bar--new { color: var(--aera-ink); }
-.aera-bar--new i { height: 14px; background: linear-gradient(#fff, #d8d3c9 30%, #aaa59b); }
+.aera-bar--new i { height: 14px; background: linear-gradient(#fff, #d2d2d7 30%, #a1a1a6); }
 
 /* ============================================================================
    SPECS AND FOOTER
    ============================================================================ */
-.aera-specs { padding: clamp(80px, 9vw, 144px) 0; background: #dedad2; color: #131211; }
-.aera-specs .aera-buy-pill { background: #131211; color: #fff; }
-.aera-specs .aera-buy-pill:hover { background: #3a3834; }
+.aera-specs { padding: clamp(80px, 9vw, 144px) 0; background: var(--aera-surface); border-top: 1px solid var(--aera-hairline); }
 .aera-specs-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 28px; margin-bottom: clamp(40px, 5vw, 72px); }
 .aera-specs-table { margin: 0; columns: 2; column-gap: 64px; }
-.aera-spec-row { break-inside: avoid; padding: 18px 0 20px; border-top: 1px solid rgba(19, 18, 17, 0.35); }
-.aera-spec-row dt { font-size: 14px; color: #5a554c; }
-.aera-spec-row dd { margin: 4px 0 0; font-size: 17px; line-height: 1.7; }
+.aera-spec-row { break-inside: avoid; padding: 18px 0 20px; border-top: 1px solid var(--aera-hairline); }
+.aera-spec-row dt { font-size: 14px; font-weight: 600; color: var(--aera-ink); }
+.aera-spec-row dd { margin: 4px 0 0; font-size: 15px; line-height: 1.7; color: var(--aera-ink-soft); }
 .aera-footer { padding: 56px 0 104px; background: #000; }
 .aera-footer-note { margin: 0 0 20px; max-width: 56em; font-size: 14px; line-height: 1.9; color: var(--aera-ink-soft); }
 .aera-footer-links { display: flex; flex-wrap: wrap; gap: 8px 32px; }
-.aera-footer-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--aera-ink); font-size: 15px; text-underline-offset: 5px; }
+.aera-footer-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--aera-blue-link); font-size: 14px; font-weight: 500; text-decoration: none; }
+.aera-footer-links a:hover { text-decoration: underline; text-underline-offset: 4px; }
 
 /* ============================================================================
    PRE-ORDER CONFIGURATOR MODAL (DARK GLASS)
@@ -980,8 +988,8 @@ body {
 }
 
 .aera-config-tile.is-active {
-  border-color: var(--aera-metal);
-  background: rgba(228, 223, 213, 0.12);
+  border-color: var(--aera-blue-link);
+  background: rgba(41, 151, 255, 0.12);
 }
 
 .aera-config-storages {
@@ -1014,8 +1022,8 @@ body {
 }
 
 .aera-storage-tile.is-active {
-  border-color: var(--aera-metal);
-  background: rgba(228, 223, 213, 0.12);
+  border-color: var(--aera-blue-link);
+  background: rgba(41, 151, 255, 0.12);
 }
 
 .aera-modal-summary {
@@ -1048,8 +1056,8 @@ body {
   height: 52px;
   margin: 0 auto 16px;
   border-radius: 999px;
-  background: rgba(228, 223, 213, 0.16);
-  color: var(--aera-metal);
+  background: rgba(41, 151, 255, 0.16);
+  color: var(--aera-blue-link);
   font-size: 24px;
   font-weight: 700;
   display: grid;
@@ -1091,13 +1099,11 @@ body {
    ============================================================================ */
 @media (max-width: 960px) {
   .aera-hero-footer { flex-direction: column; align-items: flex-start; gap: 20px; padding-bottom: 76px; }
-  .aera-price-capsule { padding-bottom: 0; }
+  .aera-price-capsule { margin-bottom: 0; }
   /* lift the stage clear of the stacked caption; the caption's gradient covers its lower edge */
   .aera-hero-theater { transform: translateY(-15%); }
   .aera-pillars,
   .aera-battery-top,
-  .aera-charge,
-  .aera-vapor-copy,
   .aera-aperture,
   .aera-compare-row { grid-template-columns: minmax(0, 1fr); }
   .aera-plate { grid-column: 1 / -1; }
@@ -1124,7 +1130,7 @@ body {
     min-height: 0;
     max-width: none;
     width: 100%;
-    padding: 20px 0 28px;
+    padding: 20px 20px 28px;
     align-items: flex-start;
   }
 
@@ -1148,7 +1154,13 @@ body {
 
 @media (max-width: 640px) {
   .aera-hero-topbar { padding-top: 8px; }
-  .aera-hero-title { font-size: 46px; }
+  .aera-hero-title { font-size: 44px; }
+  .aera-plate-media,
+  .aera-aperture-frame,
+  .aera-ctrl-media-wrap { border-radius: 20px; }
+  .aera-price-text { font-size: 12px; white-space: normal; }
+  .aera-mega-title { font-size: clamp(30px, 9.4vw, 42px); }
+  .aera-price-capsule { gap: 12px; padding-left: 18px; border-radius: 28px; }
   .aera-plate--camera-macro .aera-plate-media { aspect-ratio: 4 / 3; }
   .aera-aperture-frame { min-height: 0; aspect-ratio: 4 / 5; }
   .aera-cam-bleed { height: 78svh; min-height: 480px; }
@@ -1171,7 +1183,7 @@ body {
 
   .aera-closer-left {
     gap: 12px;
-    padding: 18px 0 24px;
+    padding: 18px 16px 24px;
   }
 
   .aera-modal-card {

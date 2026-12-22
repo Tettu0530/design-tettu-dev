@@ -38,8 +38,8 @@ export function ProfileDrawing({ finish }: { finish: FinishId }) {
       </defs>
       {/* camera plateau and the two lenses */}
       <path d="M5 0.1C7 0.1 7-1.500 9-1.500H41C43-1.500 43 0.100 45 0.100Z" fill={spec.cameraPlateau} />
-      <rect x="10.500" y="-3" width="13" height="1.700" rx="0.400" fill="#0b0c0f" />
-      <rect x="26.500" y="-3" width="13" height="1.700" rx="0.400" fill="#0b0c0f" />
+      <rect x="10.500" y="-3" width="13" height="1.700" rx="0.400" fill={spec.cameraRing} />
+      <rect x="26.500" y="-3" width="13" height="1.700" rx="0.400" fill={spec.cameraRing} />
       {/* body */}
       <rect width="149.600" height="5.600" rx="1.500" fill="url(#aera-rail)" />
       <rect x="17" width="0.900" height="5.600" fill={spec.antenna} />
@@ -105,14 +105,14 @@ export function Iris({ stop }: { stop: number }) {
     <svg className="aera-iris" viewBox="0 0 200 200" aria-hidden="true">
       <defs>
         <linearGradient id="aera-blade" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#4b4a48" />
-          <stop offset="1" stopColor="#171716" />
+          <stop offset="0" stopColor="#48484c" />
+          <stop offset="1" stopColor="#161618" />
         </linearGradient>
       </defs>
-      <circle cx="100" cy="100" r="98" fill="#8f8b84" />
+      <circle cx="100" cy="100" r="98" fill="#86868b" />
       <circle cx="100" cy="100" r="94" fill="url(#aera-blade)" />
-      <path ref={edgesRef} fill="none" stroke="#8f8b84" strokeWidth="0.800" />
-      <polygon ref={holeRef} fill="#f3ead9" />
+      <path ref={edgesRef} fill="none" stroke="#86868b" strokeWidth="0.800" />
+      <polygon ref={holeRef} fill="#f5f5f7" />
     </svg>
   );
 }

@@ -47,4 +47,4 @@
 Web 検索で実在企業との重複を確認しているが、商標検索(USPTO)は未実施。公開前に確認すること。
 
 ## ライセンス
-MIT。Unfino のフォント Inter は SIL Open Font License 1.1(`public/unfino/assets/fonts/OFL.txt`)。Aera 1 のフォント M PLUS 1 も同じライセンス(`@fontsource-variable/m-plus-1`)。
+MIT。Unfino のフォント Inter は SIL Open Font License 1.1(`public/unfino/assets/fonts/OFL.txt`)。

@@ -36,7 +36,6 @@ export interface AeraImages {
 
 const SNAP_VIEWS: readonly SnapViewId[] = ["angled", "front", "back", "left", "right", "top", "bottom"];
 
-const DARK_FINISHES: readonly FinishId[] = ["deep-slate", "obsidian"];
 
 export default function AeraPage({ images }: { images: AeraImages }) {
   const { aeraA1DieUrl, apertureSceneUrl, vaporStudioUrl, hlCameraMacroUrl } = images;
@@ -261,16 +260,6 @@ export default function AeraPage({ images }: { images: AeraImages }) {
 
       // 3. Cinematic ScrollTrigger scrubs for Full-Bleed Camera Macro, A1 Die, and Vapor Device
       if (!reducedMotion) {
-        // The figure loses weight as it arrives: 900 to 100, the thinnest cut of the typeface.
-        gsap.fromTo(
-          ".aera-thin-figure",
-          { fontWeight: 900 },
-          {
-            fontWeight: 100,
-            ease: "none",
-            scrollTrigger: { trigger: ".aera-thin", start: "top 70%", end: "top 5%", scrub: true },
-          },
-        );
 
         gsap.from(".aera-week-hours i", {
           scaleY: 0.04,
@@ -387,7 +376,6 @@ export default function AeraPage({ images }: { images: AeraImages }) {
       ref={rootRef}
       className="aera-page"
       lang={lang}
-      data-field={DARK_FINISHES.includes(finish) ? "dark" : "light"}
       style={{ "--fin": currentFinishSpec.swatch } as CSSProperties}
     >
       {/* Local nav, shown once the hero has scrolled away */}
@@ -932,6 +920,9 @@ export default function AeraPage({ images }: { images: AeraImages }) {
             <WeekStrip lang={lang} chargeLabel={t.battery.chargeMetricTop} scaleNote={t.battery.scaleNote} />
 
             <div className="aera-charge">
+              <svg className="aera-charge-bolt" viewBox="0 0 24 36" width="28" height="42" aria-hidden="true">
+                <path d="M14 0L1 21h9L8 36l15-22h-9z" fill="currentColor" />
+              </svg>
               <h3 className="aera-heading"><Phrases text={t.battery.chargeHeading} /></h3>
               <p className="aera-twotone-copy">
                 {t.battery.chargePBefore}
